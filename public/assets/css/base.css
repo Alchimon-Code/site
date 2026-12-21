@@ -1123,3 +1123,73 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   .js .page-hero [data-hero],
   .js .nf [data-hero] { opacity: 1; transform: none; }
 }
+
+
+/* ---------- Фитиль прогресса (fuse) ---------- */
+.scroll-fuse {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 1200;
+  pointer-events: none;
+}
+.scroll-fuse i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.08), var(--gold), var(--gold-bright));
+  box-shadow: 0 0 12px rgba(201, 162, 39, 0.7);
+  position: relative;
+}
+.scroll-fuse i::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ember);
+  box-shadow: 0 0 14px 3px rgba(255, 154, 77, 0.75);
+  animation: flicker 2.4s ease-in-out infinite;
+}
+
+/* ---------- Буквы-призыв в заголовке ---------- */
+.hero__title .ch {
+  display: inline-block;
+  opacity: 0;
+  animation: ch-in 0.75s var(--ease) forwards;
+}
+@keyframes ch-in {
+  from { opacity: 0; transform: translateY(0.32em); filter: blur(7px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* ---------- Плавное проявление изображений ---------- */
+.artifact__media img.is-fading,
+.flagship__card img.is-fading,
+.grimoire__inner img.is-fading { opacity: 0; transition: opacity 0.7s ease; }
+.artifact__media img.is-fading.is-loaded,
+.flagship__card img.is-fading.is-loaded,
+.grimoire__inner img.is-fading.is-loaded { opacity: 1; }
+
+/* ---------- Дыхание свечи ---------- */
+.hero__eyebrow .sep { animation: flicker 4.2s ease-in-out infinite; }
+.section__label::before { animation: flicker 6s ease-in-out infinite; }
+
+/* ---------- Печать у курсора ---------- */
+.cursor-glow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border: 1px dashed rgba(201, 162, 39, 0.45);
+  border-radius: 50%;
+  animation: spin-slow 16s linear infinite;
+}

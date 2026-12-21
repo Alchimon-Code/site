@@ -351,7 +351,22 @@
         ? (1.732 * L * I * RHO) / (sec.s * 380) * 100
         : (2 * L * I * RHO) / (sec.s * 220) * 100;
 
-      if (outCurrent) outCurrent.textContent = I.toFixed(1).replace('.', ',');
+      if (outCurrent) {
+        var target = I;
+        var start = parseFloat((outCurrent.textContent || '0').replace(',', '.')) || 0;
+        if (reduceMotion || Math.abs(target - start) < 0.05) {
+          outCurrent.textContent = target.toFixed(1).replace('.', ',');
+        } else {
+          var t0 = performance.now();
+          cancelAnimationFrame(outCurrent._raf);
+          (function tick(now) {
+            var k = Math.min((now - t0) / 280, 1);
+            var v = start + (target - start) * (1 - Math.pow(1 - k, 3));
+            outCurrent.textContent = v.toFixed(1).replace('.', ',');
+            if (k < 1) outCurrent._raf = requestAnimationFrame(tick);
+          })(t0);
+        }
+      }
       if (outBreaker) outBreaker.textContent = 'автомат ' + breaker + ' А';
       if (outSection) outSection.textContent = 'кабель ' + String(sec.s).replace('.', ',') + ' мм² · медь';
       if (outDU) outDU.textContent = dU.toFixed(1).replace('.', ',') + ' %';
@@ -591,6 +606,96 @@
           toast('Не вышло', (err && err.message) || 'Попробуйте позже.', 'error');
         }
       });
+    });
+  })();
+
+  /* ---------- Фитиль прогресса ---------- */
+  (function scrollFuse() {
+    if (reduceMotion) return;
+    var fuse = document.createElement('div');
+    fuse.className = 'scroll-fuse';
+    fuse.innerHTML = '<i></i>';
+    document.body.appendChild(fuse);
+    var bar = fuse.firstChild;
+    var ticking = false;
+    function update() {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+      bar.style.width = pct + '%';
+    }
+    on(window, 'scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; update(); });
+    }, { passive: true });
+    update();
+  })();
+
+  /* ---------- Призыв букв в заголовке героя ---------- */
+  (function summonLetters() {
+    if (reduceMotion) return;
+    var lines = qsa('.hero__title .line');
+    if (!lines.length) return;
+    var idx = 0;
+    lines.forEach(function (line, li) {
+      var text = line.textContent;
+      line.textContent = '';
+      text.split('').forEach(function (ch) {
+        if (ch === ' ') {
+          line.appendChild(document.createTextNode(' '));
+          idx++;
+          return;
+        }
+        var s = document.createElement('span');
+        s.className = 'ch';
+        s.textContent = ch;
+        s.style.animationDelay = (160 + idx * 34 + li * 140) + 'ms';
+        line.appendChild(s);
+        idx++;
+      });
+    });
+  })();
+
+  /* ---------- Плавное проявление изображений ---------- */
+  (function imageFade() {
+    qsa('.artifact__media img, .flagship__card img, .grimoire__inner img').forEach(function (img) {
+      if (img.complete) return;
+      img.classList.add('is-fading');
+      function done() { img.classList.add('is-loaded'); }
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    });
+  })();
+
+  /* ---------- Магнитные кнопки ---------- */
+  (function magnetic() {
+    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+    qsa('.btn--gold, .btn--ember').forEach(function (btn) {
+      on(btn, 'mousemove', function (e) {
+        var r = btn.getBoundingClientRect();
+        var dx = e.clientX - (r.left + r.width / 2);
+        var dy = e.clientY - (r.top + r.height / 2);
+        btn.style.transform = 'translate(' + (dx * 0.14).toFixed(1) + 'px,' + (dy * 0.2).toFixed(1) + 'px)';
+      });
+      on(btn, 'mouseleave', function () { btn.style.transform = ''; });
+    });
+  })();
+
+  /* ---------- Печать логотипа: пасхалка ---------- */
+  (function seal() {
+    var brand = qs('.header .brand');
+    if (!brand) return;
+    var clicks = 0, t = 0;
+    on(brand, 'click', function (e) {
+      var atHome = /\/$|index\.html$/.test(location.pathname);
+      if (atHome) e.preventDefault();
+      var now = Date.now();
+      clicks = (now - t < 1600) ? clicks + 1 : 1;
+      t = now;
+      if (clicks >= 5) {
+        clicks = 0;
+        toast('Печать открыта', 'Мастерская шепчет: точность — это терпение, ставшее формулой.');
+      }
     });
   })();
 

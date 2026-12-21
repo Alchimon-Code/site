@@ -129,6 +129,9 @@
 }
 .hero__title .line { display: block; }
 .hero__title .line--gold {
+  color: var(--gold-bright);
+}
+.hero__title .line--gold .ch {
   background: var(--gold-grad);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1014,3 +1017,63 @@
   .seg { grid-template-columns: 1fr; border-radius: var(--r-md); }
   .bundle__list { grid-template-columns: 1fr; }
 }
+
+
+/* ---------- Водяные знаки-печати ---------- */
+.watermark {
+  position: absolute;
+  right: -6%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(580px, 52vw);
+  color: var(--gold-deep);
+  opacity: 0.07;
+  pointer-events: none;
+  z-index: 0;
+}
+.watermark svg {
+  width: 100%;
+  height: auto;
+  animation: spin-slow 260s linear infinite;
+  transform-origin: 50% 50%;
+}
+.section--parchment .container,
+.section--parchment2 .container { position: relative; z-index: 1; }
+
+/* ---------- Ритуальный круг в CTA ---------- */
+.cta__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(880px, 96vw);
+  height: min(880px, 96vw);
+  opacity: 0.38;
+  pointer-events: none;
+  z-index: 1;
+}
+.cta__ring svg { width: 100%; height: 100%; }
+.cta__ring .ring-rot { transform-origin: 50% 50%; animation: spin-slow 80s linear infinite; }
+.cta__ring .ring-rot-rev { transform-origin: 50% 50%; animation: spin-rev 110s linear infinite; }
+
+/* ---------- Контактные печати ---------- */
+.contact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-dark-strong);
+  background: rgba(201, 162, 39, 0.07);
+  color: var(--on-dark);
+  font-size: 0.93rem;
+  font-weight: 550;
+  transition: transform 0.35s var(--ease), border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
+}
+.contact-pill:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold);
+  background: rgba(201, 162, 39, 0.15);
+  color: var(--gold-bright);
+}
+.contact-pill svg { width: 18px; height: 18px; color: var(--gold-bright); flex: none; }

@@ -124,6 +124,8 @@ async function ensureServer() {
   ok('index.html: 20 карточек артефактов', (idx.match(/class="artifact"/g) || []).length === 20,
     `фактически ${(idx.match(/class="artifact"/g) || []).length}`);
   ok('index.html: модалка заказа на месте', idx.includes('id="order-modal"'));
+  ok('index.html: Telegram-бот указан', idx.includes('t.me/AlchimonStore_bot'));
+  ok('index.html: почта поддержки указана', idx.includes('Alchimon@yandex.ru'));
   ok('index.html: без абсолютных путей (/assets)', !/(href|src|action)="\//.test(idx));
 
   const nf = await (await fetch(`${BASE}/404.html`)).text();
