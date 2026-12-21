@@ -13,8 +13,8 @@ const OUT_DIR = path.join(__dirname, '..', 'public', 'assets', 'fonts');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
 const FAMILIES = [
-  { css: 'Unbounded:wght@300..900', slug: 'unbounded' },
-  { css: 'Onest:wght@300..800', slug: 'onest' },
+  { css: 'Cormorant+Garamond:ital,wght@0,300..700;1,300..700', slug: 'cormorant' },
+  { css: 'Golos+Text:wght@400..900', slug: 'golos' },
   { css: 'JetBrains+Mono:wght@400;500', slug: 'jetbrains-mono' },
 ];
 

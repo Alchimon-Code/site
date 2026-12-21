@@ -1,142 +1,122 @@
-/**
- * Дымовой тест: поднимает сервер на порту 3999, проверяет страницы и API,
- * включая полный цикл заказа с промокодом и валидацию ошибок.
- */
-'use strict';
-
-const { spawn } = require('child_process');
+/* ============================================================================
+   ALCHIMON · smoke-test.js — проверка сборки и API магазина (22 проверки).
+   Запуск: npm test (сервер должен быть запущен) или node scripts/smoke-test.js.
+   ========================================================================== */
+const fs = require('fs');
 const path = require('path');
 
-const PORT = 3999;
-const BASE = `http://127.0.0.1:${PORT}`;
-let server;
-let failures = 0;
+const BASE = process.env.BASE_URL || 'http://localhost:3000';
+const PUBLIC = path.join(__dirname, '..', 'public');
 
-function check(label, cond, extra = '') {
-  if (cond) {
-    console.log(`  ✓ ${label}`);
-  } else {
-    failures += 1;
-    console.error(`  ✗ ${label} ${extra}`);
-  }
+let passed = 0, failed = 0;
+
+function ok(name, cond, detail) {
+  if (cond) { passed++; console.log(`  ✓ ${name}`); }
+  else { failed++; console.error(`  ✗ ${name}${detail ? ' — ' + detail : ''}`); }
 }
 
-async function waitReady() {
-  for (let i = 0; i < 50; i++) {
-    try {
-      const r = await fetch(`${BASE}/api/health`);
-      if (r.ok) return;
-    } catch {}
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('Сервер не поднялся за 5 секунд');
+async function json(url, opts) {
+  const r = await fetch(BASE + url, opts);
+  const data = await r.json().catch(() => ({}));
+  return { status: r.status, data };
 }
 
-async function main() {
-  server = spawn('node', ['server.js'], {
-    cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(PORT) },
-    stdio: 'ignore',
+(async () => {
+  console.log('\nALCHIMON · Smoke-тесты\n');
+
+  /* ---------- API ---------- */
+  const health = await json('/api/health');
+  ok('GET /api/health → 200', health.status === 200);
+  ok('service = alchimonstore', health.data.service === 'alchimonstore');
+
+  const catalog = await json('/api/catalog');
+  ok('GET /api/catalog → 200', catalog.status === 200);
+  ok('20 продуктов', catalog.data.products && catalog.data.products.length === 20,
+    `фактически ${catalog.data.products && catalog.data.products.length}`);
+  ok('3 тарифа (30 дней / 1 год / бессрочно)',
+    catalog.data.plans && catalog.data.plans.length === 3);
+  ok('комплект = 49 900 ₽', catalog.data.bundle && catalog.data.bundle.price === 49900,
+    `фактически ${catalog.data.bundle && catalog.data.bundle.price}`);
+
+  const order = await json('/api/order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'electrozen', term: 'perp', hwid: 'TEST-HWID', email: 'test@example.com' })
   });
+  ok('POST /api/order → 200', order.status === 200);
+  ok('ключ формата ALCH-XXXX-XXXX-XXXX', /^ALCH-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(order.data.activationKey || ''),
+    `фактически ${order.data.activationKey}`);
+  ok('итог = 3 890 ₽ (ЭлектроЩит бессрочно)', order.data.total === 3890,
+    `фактически ${order.data.total}`);
 
-  await waitReady();
-  console.log('\nСтраницы:');
-  for (const p of ['/', '/index.html', '/features.html', '/pricing.html', '/about.html', '/contact.html']) {
-    const r = await fetch(BASE + p);
+  const badOrder = await json('/api/order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'nesuschestvuet', term: 'perp' })
+  });
+  ok('неизвестный продукт → 400', badOrder.status === 400);
+
+  const badTerm = await json('/api/order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'deskzen', term: 'vechno' })
+  });
+  ok('неизвестный тариф → 400', badTerm.status === 400);
+
+  const bundle = await json('/api/order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'bundle20', term: 'perp', email: 'test@example.com' })
+  });
+  ok('комплект → 200 и 49 900 ₽', bundle.status === 200 && bundle.data.total === 49900,
+    `фактически ${bundle.data.total}`);
+
+  const sub = await json('/api/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'reader@example.com' })
+  });
+  ok('POST /api/subscribe → 200', sub.status === 200);
+
+  const badSub = await json('/api/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'nope' })
+  });
+  ok('плохой email → 400', badSub.status === 400);
+
+  /* ---------- Статика ---------- */
+  for (const file of ['index.html', '404.html']) {
+    const r = await fetch(`${BASE}/${file}`);
     const html = await r.text();
-    check(`${p} → ${r.status}`, r.status === 200 && html.includes('NEXORA') && html.includes('app.js'));
+    ok(`${file} → 200`, r.status === 200);
+    ok(`${file}: нет незаменённых {{...}}`, !/\{\{\w+\}\}/.test(html), 'остались шаблонные метки');
   }
-  const nf = await fetch(BASE + '/no-such-page.html');
-  check('/no-such-page.html → 404', nf.status === 404);
 
-  const css = await fetch(`${BASE}/assets/css/base.css`);
-  check('/assets/css/base.css → 200 + gzip-ready', css.status === 200);
-  const font = await fetch(`${BASE}/assets/fonts/fonts.css`);
-  check('/assets/fonts/fonts.css → 200', font.status === 200);
+  const idx = await (await fetch(`${BASE}/index.html`)).text();
+  ok('index.html: 20 карточек артефактов', (idx.match(/class="artifact"/g) || []).length === 20,
+    `фактически ${(idx.match(/class="artifact"/g) || []).length}`);
+  ok('index.html: модалка заказа на месте', idx.includes('id="order-modal"'));
+  ok('index.html: без абсолютных путей (/assets)', !/(href|src|action)="\//.test(idx));
 
-  console.log('\nAPI:');
-  const health = await (await fetch(`${BASE}/api/health`)).json();
-  check('GET /api/health', health.ok && health.service === 'nexora-api');
+  const nf = await (await fetch(`${BASE}/404.html`)).text();
+  ok('404.html: секция nf на месте', nf.includes('class="nf"'));
 
-  const stats = await (await fetch(`${BASE}/api/stats`)).json();
-  check('GET /api/stats', stats.ok && stats.teams > 0 && stats.uptime === 99.98);
-
-  const pricing = await (await fetch(`${BASE}/api/pricing`)).json();
-  check('GET /api/pricing', pricing.ok && pricing.plans.team.monthly === 4900);
-
-  // Заказ: Team, 7 мест, годовая оплата, промокод
-  // 47 040 + 2 × 8 544 = 64 128; −15% = 54 508,8 → 54 509
-  const orderRes = await fetch(`${BASE}/api/order`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan: 'team', billing: 'yearly', seats: 7, email: 'test@nexora.ru', promo: 'WELCOME15' }),
-  });
-  const order = await orderRes.json();
-  check('POST /api/order → 201', orderRes.status === 201 && order.ok);
-  check('ключ лицензии формата NX-XXX…', /^NX-[A-Z2-9]{5}-[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(order.order?.licenseKey || ''), order.order?.licenseKey);
-  check('сумма с промокодом −15%', order.order?.total === 54509, `got ${order.order?.total}`);
-  check('номер заказа', /^NX-\d{4}-\d{5}$/.test(order.order?.id || ''), order.order?.id);
-
-  // Solo: годовая, без промокода → 14 300
-  const solo = await (await fetch(`${BASE}/api/order`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan: 'solo', billing: 'yearly', seats: 1, email: 'solo@nexora.ru' }),
-  })).json();
-  check('solo/yearly = 14 300 ₽', solo.order?.total === 14300, `got ${solo.order?.total}`);
-
-  // Невалидные данные
-  const bad = await fetch(`${BASE}/api/order`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan: 'team', billing: 'yearly', seats: 7, email: 'not-an-email' }),
-  });
-  check('POST /api/order c плохим email → 400', bad.status === 400);
-
-  const badPromo = await fetch(`${BASE}/api/order`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan: 'solo', billing: 'monthly', seats: 1, email: 'a@b.ru', promo: 'FAKECODE' }),
-  });
-  check('POST /api/order с фейковым промокодом → 400', badPromo.status === 400);
-
-  // Контакты
-  const contact = await fetch(`${BASE}/api/contact`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: 'Тест Тестов', email: 'test@example.com', company: 'ООО Тест',
-      topic: 'sales', message: 'Хотим внедрить Nexora для команды 20 человек.', consent: true,
-    }),
-  });
-  const contactData = await contact.json();
-  check('POST /api/contact → 201 + тикет', contact.status === 201 && /^INC-/.test(contactData.ticket || ''), contactData.ticket);
-
-  // Подписка
-  const sub = await fetch(`${BASE}/api/subscribe`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'sub@example.com' }),
-  });
-  check('POST /api/subscribe → 201', sub.status === 201);
-
-  const notFoundApi = await fetch(`${BASE}/api/unknown`);
-  check('GET /api/unknown → 404 JSON', notFoundApi.status === 404);
-
-  console.log('');
-  if (failures > 0) {
-    console.error(`Провалено проверок: ${failures}`);
-    process.exitCode = 1;
-  } else {
-    console.log('Все проверки пройдены ✓');
+  /* ---------- Ассеты ---------- */
+  for (const f of [
+    'assets/css/base.css', 'assets/css/sections.css',
+    'assets/js/app.js', 'assets/fonts/fonts.css', 'assets/img/favicon.svg'
+  ]) {
+    ok(`файл ${f} существует`, fs.existsSync(path.join(PUBLIC, f)));
   }
-}
 
-main()
-  .catch((err) => {
-    console.error('Ошибка теста:', err.message);
-    process.exitCode = 1;
-  })
-  .finally(() => {
-    if (server) server.kill('SIGTERM');
-  });
+  const fontsCount = fs.readdirSync(path.join(PUBLIC, 'assets/fonts')).filter(f => f.endsWith('.woff2')).length;
+  ok('woff2-шрифты скачаны (>4)', fontsCount > 4, `фактически ${fontsCount}`);
+
+  /* ---------- Итог ---------- */
+  console.log(`\nПройдено: ${passed}, провалено: ${failed}\n`);
+  process.exit(failed ? 1 : 0);
+})().catch((e) => {
+  console.error('Ошибка smoke-тестов:', e.message);
+  process.exit(1);
+});

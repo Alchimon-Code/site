@@ -1,710 +1,597 @@
 /* ============================================================================
-   NEXORA · app.js — интерактив и анимации фронтенда:
-   шапка, мобильное меню, reveal-система, параллакс, счётчики, табы, FAQ,
-   тарифный переключатель, модальное окно заказа, формы, тосты, калькулятор.
-   Работает и с Node-бекендом, и в статическом демо-режиме (GitHub Pages).
+   ALCHIMON · app.js — дымка и искры, каталог-фильтр, оракул расчётов,
+   ритуал заказа (модалка + ключ), FAQ, тосты. Zero-dep.
    ========================================================================== */
-'use strict';
+(function () {
+  'use strict';
 
-/* ---------- Утилиты ---------- */
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* ---------- Утилиты ---------- */
+  var qs = function (sel, ctx) { return (ctx || document).querySelector(sel); };
+  var qsa = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
+  var on = function (el, ev, fn, opts) { if (el) el.addEventListener(ev, fn, opts); };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const fmt = (n, digits = 0) =>
-  new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(n);
-
-const debounce = (fn, ms) => {
-  let t;
-  return (...args) => {
-    clearTimeout(t);
-    t = setTimeout(() => fn(...args), ms);
-  };
-};
-
-/* ---------- Мини-стили (скролл-прогресс, якоря) ---------- */
-document.head.insertAdjacentHTML(
-  'beforeend',
-  `<style>
-    .scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:1200;transform-origin:0 50%;transform:scaleX(0);
-      background:linear-gradient(90deg,var(--accent),var(--amber));pointer-events:none}
-    [id]{scroll-margin-top:calc(var(--header-h) + 22px)}
-  </style>`
-);
-
-/* ---------- Тосты ---------- */
-const toastsEl = (() => {
-  const el = document.createElement('div');
-  el.className = 'toasts';
-  el.setAttribute('aria-live', 'polite');
-  document.body.appendChild(el);
-  return el;
-})();
-
-function showToast(title, text = '', type = 'success') {
-  const el = document.createElement('div');
-  el.className = `toast${type === 'error' ? ' toast--error' : ''}`;
-  el.innerHTML = `
-    <div class="toast__icon">${type === 'error'
-      ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
-      : '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.8 9 10 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
-    </div>
-    <div class="toast__body">
-      <div class="toast__title"></div>
-      <div class="toast__text"></div>
-    </div>`;
-  $('.toast__title', el).textContent = title;
-  $('.toast__text', el).textContent = text;
-  toastsEl.appendChild(el);
-  setTimeout(() => {
-    el.classList.add('is-leaving');
-    el.addEventListener('animationend', () => el.remove(), { once: true });
-  }, 4200);
-}
-
-/* ---------- API и демо-режим статического хостинга ----------
-   На GitHub Pages нет сервера: POST уходит в 404, и мы эмулируем
-   ответ прямо в браузере, чтобы демо оставался интерактивным. */
-async function apiPost(path, payload) {
-  try {
-    const res = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (res.status === 404) return { demo: true };
-    return await res.json();
-  } catch {
-    return { demo: true };
+  function fmtMoney(n) {
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
   }
-}
 
-const KEY_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-function demoLicenseKey() {
-  const block = () =>
-    Array.from({ length: 5 }, () => KEY_ALPHABET[Math.floor(Math.random() * KEY_ALPHABET.length)]).join('');
-  return `NX-${block()}-${block()}-${block()}`;
-}
-function demoTicket() {
-  const d = new Date();
-  const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  return `INC-${ymd}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
-}
-
-/* ---------- Шапка и мобильное меню ---------- */
-const header = $('[data-header]');
-const onScrollHeader = () => {
-  if (!header) return;
-  header.classList.toggle('is-scrolled', window.scrollY > 24);
-};
-onScrollHeader();
-window.addEventListener('scroll', onScrollHeader, { passive: true });
-
-const burger = $('[data-burger]');
-const mobileNav = $('[data-mobile-nav]');
-if (burger && mobileNav) {
-  const toggle = (open) => {
-    burger.classList.toggle('is-open', open);
-    mobileNav.classList.toggle('is-open', open);
-    document.body.style.overflow = open ? 'hidden' : '';
-    burger.setAttribute('aria-expanded', String(open));
-  };
-  burger.addEventListener('click', () => toggle(!mobileNav.classList.contains('is-open')));
-  $$('.mobile-nav__link', mobileNav).forEach((l) => l.addEventListener('click', () => toggle(false)));
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') toggle(false);
-  });
-}
-
-/* Активный пункт навигации */
-(() => {
-  const path = location.pathname.replace(/\/+$/, '') || '/';
-  $$('.nav__link, .mobile-nav__link').forEach((link) => {
-    const href = (link.getAttribute('href') || '').replace(/\/+$/, '');
-    const isHome = href === '' || href === 'index.html' || href === '/';
-    if ((isHome && (path === '/' || path.endsWith('index.html'))) || (!isHome && path.endsWith(href))) {
-      link.classList.add('is-active');
+  /* ---------- Reveal при скролле (с многоуровневой страховкой) ---------- */
+  (function reveal() {
+    var els = qsa('[data-reveal]');
+    if (!els.length) return;
+    if (!('IntersectionObserver' in window) || reduceMotion) {
+      els.forEach(function (el) { el.classList.add('is-visible'); });
+      return;
     }
-  });
-})();
 
-/* ---------- Скролл-прогресс ---------- */
-(() => {
-  const bar = document.createElement('div');
-  bar.className = 'scroll-progress';
-  document.body.appendChild(bar);
-  const update = () => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.transform = `scaleX(${max > 0 ? Math.min(window.scrollY / max, 1) : 0})`;
-  };
-  update();
-  window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
-})();
+    function sweep() {
+      var vh = window.innerHeight || 800;
+      els.forEach(function (el) {
+        if (el.classList.contains('is-visible')) return;
+        var r = el.getBoundingClientRect();
+        if (r.top < vh * 1.15 && r.bottom > -60) el.classList.add('is-visible');
+      });
+    }
 
-/* ---------- Reveal-система (появление при скролле) ---------- */
-(() => {
-  const items = $$('[data-reveal]');
-  if (!items.length) return;
-  const forceAll = () => {
-    items.forEach((el) => {
-      el.classList.add('is-visible');
-      el.style.opacity = '1';
-      el.style.transform = 'none';
-    });
-  };
-  if (prefersReducedMotion || !('IntersectionObserver' in window)) {
-    forceAll();
-    return;
-  }
-  let ioAlive = false;
-  const io = new IntersectionObserver(
-    (entries) => {
-      ioAlive = true;
-      for (const entry of entries) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible');
           io.unobserve(entry.target);
         }
-      }
-    },
-    { threshold: 0.12, rootMargin: '0px 0px -7% 0px' }
-  );
-  items.forEach((el) => io.observe(el));
-
-  // Страховка для превью-фреймов, где IntersectionObserver может
-  // не отработать (троттлинг скрытого iframe и т.п.): показываем контент.
-  setTimeout(() => {
-    if (!ioAlive) forceAll();
-  }, 2200);
-})();
-
-/* ---------- Параллакс героя за курсором ---------- */
-(() => {
-  const hero = $('[data-parallax-scope]');
-  if (!hero || prefersReducedMotion) return;
-  const layers = $$('[data-parallax]', hero);
-  if (!layers.length) return;
-  let raf = null;
-  hero.addEventListener('mousemove', (e) => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      const r = hero.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      layers.forEach((el) => {
-        const depth = Number(el.dataset.parallax) || 10;
-        el.style.transform = `translate3d(${-x * depth}px, ${-y * depth}px, 0)`;
       });
-      raf = null;
-    });
-  });
-  hero.addEventListener('mouseleave', () => {
-    layers.forEach((el) => (el.style.transform = ''));
-  });
-})();
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    els.forEach(function (el) { io.observe(el); });
 
-/* ---------- Магнитные кнопки ---------- */
-(() => {
-  if (prefersReducedMotion) return;
-  $$('[data-magnetic]').forEach((btn) => {
-    btn.addEventListener('mousemove', (e) => {
-      const r = btn.getBoundingClientRect();
-      const x = e.clientX - r.left - r.width / 2;
-      const y = e.clientY - r.top - r.height / 2;
-      btn.style.transform = `translate(${x * 0.18}px, ${y * 0.22}px)`;
-    });
-    btn.addEventListener('mouseleave', () => {
-      btn.style.transform = '';
-    });
-  });
-})();
-
-/* ---------- Анимация счётчиков ---------- */
-function animateCounter(el, target, { digits = 0, suffix = '', prefix = '', duration = 1600 } = {}) {
-  if (prefersReducedMotion) {
-    el.textContent = prefix + fmt(target, digits) + suffix;
-    return;
-  }
-  const start = performance.now();
-  const tick = (now) => {
-    const p = Math.min((now - start) / duration, 1);
-    const eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = prefix + fmt(target * eased, digits) + suffix;
-    if (p < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
-(() => {
-  const counters = $$('[data-counter]');
-  if (!counters.length) return;
-
-  const run = (el) => {
-    const digits = Number(el.dataset.digits || 0);
-    const suffix = el.dataset.suffix || '';
-    const prefix = el.dataset.prefix || '';
-    const fallback = Number(el.dataset.counter || 0);
-    const key = el.dataset.key;
-    const api = el.dataset.source === 'api';
-
-    if (api && key) {
-      fetch('api/stats')
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((data) => {
-          const val = Number(data[key] ?? fallback);
-          animateCounter(el, val, { digits, suffix, prefix });
-        })
-        .catch(() => animateCounter(el, fallback, { digits, suffix, prefix }));
-    } else {
-      animateCounter(el, fallback, { digits, suffix, prefix });
+    /* Страховка №1: скролл/ризайз/загрузка — пассивная проверка геометрии */
+    var ticking = false;
+    function schedule() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; sweep(); });
     }
-  };
+    on(window, 'scroll', schedule, { passive: true });
+    on(window, 'resize', schedule);
+    on(window, 'load', schedule);
 
-  if (!('IntersectionObserver' in window)) {
-    counters.forEach(run);
-    return;
-  }
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          run(entry.target);
-          io.unobserve(entry.target);
+    /* Страховка №2: геометрический sweep каждые 2 с */
+    var sweeps = 0;
+    var timer = setInterval(function () {
+      sweep();
+      if (++sweeps > 25) clearInterval(timer);
+    }, 2000);
+
+    /* Страховка №2b: через 6 секунд показать всё безусловно —
+       анимация приятна, но контент не должен зависеть от неё
+       (печать, скриншоты, webview, нестандартные рендеры) */
+    setTimeout(revealAll, 6000);
+
+    /* Страховка №3: перед печатью — показать всё без анимаций */
+    function revealAll() {
+      els.forEach(function (el) { el.classList.add('is-visible'); });
+    }
+    on(window, 'beforeprint', revealAll);
+    if (window.matchMedia) {
+      var mq = window.matchMedia('print');
+      if (mq.addEventListener) mq.addEventListener('change', function (e) { if (e.matches) revealAll(); });
+    }
+    sweep();
+  })();
+
+  /* ---------- Шапка: скролл, бургер, скроллспай ---------- */
+  (function header() {
+    var el = qs('.header');
+    var burger = qs('.burger');
+    var mobileNav = qs('.mobile-nav');
+    var lastY = -1;
+
+    function onScroll() {
+      var y = window.scrollY | 0;
+      if (y === lastY) return;
+      lastY = y;
+      if (el) el.classList.toggle('is-scrolled', y > 24);
+    }
+    on(window, 'scroll', onScroll, { passive: true });
+    onScroll();
+
+    function closeMenu() {
+      if (!burger || !mobileNav) return;
+      burger.classList.remove('is-open');
+      burger.setAttribute('aria-expanded', 'false');
+      mobileNav.classList.remove('is-open');
+      document.body.style.overflow = '';
+    }
+    on(burger, 'click', function () {
+      var open = !mobileNav.classList.contains('is-open');
+      burger.classList.toggle('is-open', open);
+      burger.setAttribute('aria-expanded', String(open));
+      mobileNav.classList.toggle('is-open', open);
+      document.body.style.overflow = open ? 'hidden' : '';
+    });
+    qsa('.mobile-nav a').forEach(function (a) { on(a, 'click', closeMenu); });
+
+    /* Плавный скролл с учётом фиксированной шапки */
+    on(document, 'click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      if (a.hasAttribute('data-order')) return; /* кнопки заказа открывают модалку */
+      var id = a.getAttribute('href');
+      if (!id || id === '#' || id.length < 2) return;
+      var target = qs(id);
+      if (!target) return;
+      e.preventDefault();
+      closeMenu();
+      var headerH = el ? el.offsetHeight : 70;
+      var top = target.getBoundingClientRect().top + window.scrollY - headerH - 10;
+      window.scrollTo({ top: Math.max(top, 0), behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
+
+    /* Активный пункт навигации */
+    var links = qsa('.nav__link');
+    var map = {};
+    links.forEach(function (a) {
+      var t = qs(a.getAttribute('href'));
+      if (t) map[t.id] = a;
+    });
+    if ('IntersectionObserver' in window && Object.keys(map).length) {
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            links.forEach(function (a) { a.classList.remove('is-active'); });
+            var a = map[entry.target.id];
+            if (a) a.classList.add('is-active');
+          }
+        });
+      }, { rootMargin: '-38% 0px -54% 0px' });
+      Object.keys(map).forEach(function (id) { spy.observe(qs('#' + id)); });
+    }
+  })();
+
+  /* ---------- Свечение курсора ---------- */
+  (function cursorGlow() {
+    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+    var glow = document.createElement('div');
+    glow.className = 'cursor-glow';
+    glow.style.opacity = '0';
+    document.body.appendChild(glow);
+    var tx = -600, ty = -600, x = -600, y = -600, raf = 0;
+
+    function tick() {
+      x += (tx - x) * 0.12;
+      y += (ty - y) * 0.12;
+      glow.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
+      raf = requestAnimationFrame(tick);
+    }
+    on(window, 'mousemove', function (e) {
+      tx = e.clientX; ty = e.clientY;
+      glow.style.opacity = '1';
+      if (!raf) raf = requestAnimationFrame(tick);
+    }, { passive: true });
+  })();
+
+  /* ---------- Парящие искры (canvas-дымка) ---------- */
+  (function motes() {
+    var canvas = qs('#motes');
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = 0, H = 0, parts = [];
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function seed() {
+      var count = Math.min(64, Math.round(W / 22));
+      parts = [];
+      for (var i = 0; i < count; i++) {
+        parts.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 0.6 + Math.random() * 1.9,
+          vy: -(0.08 + Math.random() * 0.3),
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.002 + Math.random() * 0.006,
+          a: 0.05 + Math.random() * 0.4,
+          warm: Math.random() > 0.72
+        });
+      }
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.y += p.vy;
+        p.sway += p.swaySpeed;
+        p.x += Math.sin(p.sway) * 0.22;
+        if (p.y < -12) { p.y = H + 10; p.x = Math.random() * W; }
+        if (p.x < -12) p.x = W + 10;
+        if (p.x > W + 12) p.x = -10;
+        var alpha = p.a * (0.7 + 0.3 * Math.sin(p.sway * 2));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.warm
+          ? 'rgba(255, 170, 90,' + alpha + ')'
+          : 'rgba(220, 190, 110,' + alpha + ')';
+        ctx.fill();
+      }
+    }
+    resize(); seed();
+    on(window, 'resize', function () { resize(); seed(); }, { passive: true });
+    if (reduceMotion) { draw(); return; }
+    (function loop() {
+      draw();
+      requestAnimationFrame(loop);
+    })();
+  })();
+
+  /* ---------- Параллакс печати в герое ---------- */
+  (function heroParallax() {
+    var hero = qs('.hero');
+    var ring = qs('.hero__sigil-ring');
+    if (!hero || !ring || reduceMotion) return;
+    on(hero, 'mousemove', function (e) {
+      var r = hero.getBoundingClientRect();
+      var dx = (e.clientX - r.left) / r.width - 0.5;
+      var dy = (e.clientY - r.top) / r.height - 0.5;
+      ring.style.transform = 'translateY(-50%) translate(' + (dx * 22) + 'px,' + (dy * 18) + 'px)';
+    }, { passive: true });
+    on(hero, 'mouseleave', function () {
+      ring.style.transform = 'translateY(-50%)';
+    });
+  })();
+
+  /* ---------- Каталог: поиск и фильтры ---------- */
+  (function catalog() {
+    var grid = qs('#catalog-grid');
+    if (!grid) return;
+    var cards = qsa('.artifact', grid);
+    var chips = qsa('.filter-chips .chip');
+    var input = qs('#catalog-search');
+    var empty = qs('#catalog-empty');
+    var counter = qs('#catalog-count');
+    var activeCat = 'all';
+
+    function apply() {
+      var q = (input && input.value || '').trim().toLowerCase();
+      var visible = 0;
+      cards.forEach(function (card) {
+        var cat = card.getAttribute('data-cat') || '';
+        var hay = card.getAttribute('data-search') || '';
+        var okCat = activeCat === 'all' || cat === activeCat;
+        var okQ = !q || hay.indexOf(q) !== -1;
+        var show = okCat && okQ;
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      if (empty) empty.classList.toggle('is-visible', visible === 0);
+      if (counter) counter.textContent = String(visible);
+    }
+
+    chips.forEach(function (chip) {
+      on(chip, 'click', function () {
+        chips.forEach(function (c) { c.classList.remove('is-active'); });
+        chip.classList.add('is-active');
+        activeCat = chip.getAttribute('data-filter') || 'all';
+        apply();
+      });
+    });
+    if (input) {
+      var t = 0;
+      on(input, 'input', function () {
+        clearTimeout(t);
+        t = setTimeout(apply, 120);
+      });
+    }
+    apply();
+  })();
+
+  /* ---------- FAQ аккордеон ---------- */
+  (function faq() {
+    qsa('.faq__item').forEach(function (item) {
+      var btn = qs('.faq__q', item);
+      on(btn, 'click', function () {
+        var open = item.classList.toggle('is-open');
+        if (btn) btn.setAttribute('aria-expanded', String(open));
+      });
+    });
+  })();
+
+  /* ---------- Оракул расчётов (кабельный) ---------- */
+  (function oracle() {
+    var root = qs('#oracle');
+    if (!root) return;
+
+    var power = qs('#o-power', root);
+    var length = qs('#o-length', root);
+    var phase = qs('#o-phase', root);
+    var cosf = qs('#o-cosf', root);
+    var outPower = qs('#o-power-out', root);
+    var outLength = qs('#o-length-out', root);
+    var outCosf = qs('#o-cosf-out', root);
+    var outCurrent = qs('#o-current', root);
+    var outBreaker = qs('#o-breaker', root);
+    var outSection = qs('#o-section', root);
+    var outDU = qs('#o-du', root);
+    var outVerdict = qs('#o-verdict', root);
+    var outDUStatus = qs('#o-du-status', root);
+
+    var BREAKERS = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160];
+    var SECTIONS = [
+      { s: 1.5, iz: 19 }, { s: 2.5, iz: 25 }, { s: 4, iz: 35 }, { s: 6, iz: 42 },
+      { s: 10, iz: 55 }, { s: 16, iz: 75 }, { s: 25, iz: 95 }, { s: 35, iz: 115 },
+      { s: 50, iz: 145 }, { s: 70, iz: 185 }
+    ];
+    var RHO = 0.0175;
+
+    function fillRange(el) {
+      if (!el) return;
+      var min = +el.min || 0, max = +el.max || 100;
+      var pct = ((+el.value - min) / (max - min)) * 100;
+      el.style.setProperty('--fill', pct + '%');
+    }
+
+    function calc() {
+      if (!power) return;
+      var P = +power.value;
+      var L = +length.value;
+      var pf = +cosf.value;
+      var is3 = phase && phase.value === '3';
+
+      if (outPower) outPower.textContent = P.toLocaleString('ru-RU') + ' кВт';
+      if (outLength) outLength.textContent = L + ' м';
+      if (outCosf) outCosf.textContent = pf.toFixed(2).replace('.', ',');
+
+      var I = is3 ? (P * 1000) / (1.732 * 380 * pf) : (P * 1000) / (220 * pf);
+      var breaker = BREAKERS.find(function (b) { return b >= I; }) || 160;
+      var sec = SECTIONS.find(function (x) { return x.iz >= I; }) || SECTIONS[SECTIONS.length - 1];
+      var dU = is3
+        ? (1.732 * L * I * RHO) / (sec.s * 380) * 100
+        : (2 * L * I * RHO) / (sec.s * 220) * 100;
+
+      if (outCurrent) outCurrent.textContent = I.toFixed(1).replace('.', ',');
+      if (outBreaker) outBreaker.textContent = 'автомат ' + breaker + ' А';
+      if (outSection) outSection.textContent = 'кабель ' + String(sec.s).replace('.', ',') + ' мм² · медь';
+      if (outDU) outDU.textContent = dU.toFixed(1).replace('.', ',') + ' %';
+
+      if (outDUStatus) {
+        if (dU <= 3) {
+          outDUStatus.textContent = 'ритуал чист';
+          outDUStatus.className = 'ok';
+        } else if (dU <= 5) {
+          outDUStatus.textContent = 'в допуске';
+          outDUStatus.className = 'warn';
+        } else {
+          outDUStatus.textContent = 'линия дышит тяжело';
+          outDUStatus.className = 'warn';
         }
       }
-    },
-    { threshold: 0.4 }
-  );
-  counters.forEach((el) => io.observe(el));
-})();
+      if (outVerdict) {
+        outVerdict.textContent = dU <= 5
+          ? 'Оракул вещает: сечение выбрано верно.'
+          : 'Оракул вещает: увеличьте сечение на ступень.';
+      }
+      [power, length, cosf].forEach(fillRange);
+    }
 
-/* ---------- Марки-бегущая строка (дублируем контент) ---------- */
-$$('.marquee__track').forEach((track) => {
-  track.innerHTML += track.innerHTML;
-});
-
-/* ---------- Табы ---------- */
-$$('[data-tabs]').forEach((scope) => {
-  const tabs = $$('.tab', scope);
-  const panels = $$('.tab-panel', scope);
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
-      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.panel === tab.dataset.tab));
+    [power, length, cosf, phase].forEach(function (el) {
+      on(el, 'input', calc);
+      on(el, 'change', calc);
     });
-  });
-});
+    calc();
+  })();
 
-/* ---------- FAQ-аккордеон ---------- */
-$$('.faq').forEach((faq) => {
-  $$('.faq__item', faq).forEach((item) => {
-    const q = $('.faq__q', item);
-    if (!q) return;
-    q.addEventListener('click', () => {
-      const isOpen = item.classList.contains('is-open');
-      $$('.faq__item', faq).forEach((i) => {
-        i.classList.remove('is-open');
-        const btn = $('.faq__q', i);
-        if (btn) btn.setAttribute('aria-expanded', 'false');
+  /* ---------- Тосты ---------- */
+  var toasts = qs('#toasts');
+  function toast(title, text, type) {
+    if (!toasts) return;
+    var el = document.createElement('div');
+    el.className = 'toast' + (type === 'error' ? ' toast--error' : '');
+    el.innerHTML =
+      '<span class="toast__icon">' + (type === 'error' ? '!' : '✓') + '</span>' +
+      '<div class="toast__body"><div class="toast__title"></div><div class="toast__text"></div></div>';
+    qs('.toast__title', el).textContent = title;
+    qs('.toast__text', el).textContent = text;
+    toasts.appendChild(el);
+    setTimeout(function () {
+      el.classList.add('is-leaving');
+      setTimeout(function () { el.remove(); }, 380);
+    }, 5200);
+  }
+
+  /* ---------- Демо-режим API (как на Pages без бекенда) ---------- */
+  function postJSON(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (r.status === 404) {
+        var err = new Error('demo');
+        err.demo = true;
+        throw err;
+      }
+      return r.json().then(function (data) {
+        if (!r.ok) { var e = new Error(data.error || 'Ошибка'); e.data = data; throw e; }
+        return data;
       });
-      if (!isOpen) {
-        item.classList.add('is-open');
-        q.setAttribute('aria-expanded', 'true');
-      }
     });
-  });
-});
-
-/* ---------- Тарифы: переключатель оплаты ---------- */
-(() => {
-  const toggle = $('[data-billing]');
-  if (!toggle) return;
-  const buttons = $$('.billing__btn', toggle);
-  const priceEls = $$('[data-monthly]');
-
-  const setBilling = (mode) => {
-    buttons.forEach((b) => b.classList.toggle('is-active', b.dataset.billingBtn === mode));
-    priceEls.forEach((el) => {
-      const next = Number(mode === 'yearly' ? el.dataset.yearly : el.dataset.monthly);
-      animateCounter(el, next, { duration: 520 });
-    });
-    $$('[data-billed-note]').forEach((el) => {
-      el.textContent = mode === 'yearly' ? el.dataset.billedYearly : el.dataset.billedMonthly;
-    });
-    document.body.dataset.billing = mode;
-  };
-
-  buttons.forEach((b) => b.addEventListener('click', () => setBilling(b.dataset.billingBtn)));
-})();
-
-/* ---------- Планы и модальное окно заказа ---------- */
-const PLANS = {
-  solo: {
-    name: 'Solo',
-    monthly: 1490, // ₽/мес
-    yearlyPerMonth: 1192, // ₽/мес при годовой оплате
-    minSeats: 1,
-    maxSeats: 1,
-    seatMonthly: 0,
-    seatYearlyPerMonth: 0,
-  },
-  team: {
-    name: 'Team',
-    monthly: 4900, // ₽/мес за 5 мест
-    baseSeats: 5,
-    yearlyPerMonth: 3920,
-    minSeats: 5,
-    maxSeats: 60,
-    seatMonthly: 890,
-    seatYearlyPerMonth: 712,
-  },
-};
-const PROMOS = { WELCOME15: 0.15 };
-
-function calcOrder(planId, billing, seats) {
-  const p = PLANS[planId];
-  if (!p) return null;
-  const extraSeats = Math.max(0, seats - (p.baseSeats || p.minSeats));
-  const perMonth =
-    billing === 'yearly'
-      ? p.yearlyPerMonth + extraSeats * p.seatYearlyPerMonth
-      : p.monthly + extraSeats * p.seatMonthly;
-  const months = billing === 'yearly' ? 12 : 1;
-  return { perMonth, months, total: perMonth * months };
-}
-
-const modal = $('[data-order-modal]');
-const modalPlanName = $('[data-modal-plan-name]');
-const modalPlanPrice = $('[data-modal-plan-price]');
-const modalSeats = $('[data-modal-seats]');
-const modalEmail = $('[data-modal-email]');
-const modalPromo = $('[data-modal-promo]');
-const modalTotal = $('[data-modal-total]');
-const modalTotalNote = $('[data-modal-total-note]');
-const orderForm = $('[data-order-form]');
-const orderSuccess = $('[data-order-success]');
-
-let currentPlan = 'solo';
-let currentBilling = 'monthly';
-
-function updateOrderTotal() {
-  if (!modalTotal) return;
-  const seats = Math.max(1, Number(modalSeats?.value || 1));
-  const promoCode = (modalPromo?.value || '').trim().toUpperCase();
-  const calc = calcOrder(currentPlan, currentBilling, seats);
-  if (!calc) return;
-  const discount = PROMOS[promoCode] || 0;
-  const total = Math.round(calc.total * (1 - discount));
-  animateCounter(modalTotal, total, { duration: 420 });
-  modalTotalNote.textContent =
-    (discount ? `Промокод −${Math.round(discount * 100)}% · ` : '') +
-    (currentBilling === 'yearly'
-      ? `годовая оплата · ${fmt(calc.perMonth)} ₽/мес`
-      : `помесячная оплата · ${fmt(calc.perMonth)} ₽/мес`);
-}
-
-function openOrderModal(planId) {
-  if (!modal || !PLANS[planId]) return;
-  currentPlan = planId;
-  currentBilling = document.body.dataset.billing === 'yearly' ? 'yearly' : 'monthly';
-  const p = PLANS[planId];
-  if (modalPlanName) modalPlanName.textContent = `Тариф ${p.name}`;
-  if (modalPlanPrice) {
-    modalPlanPrice.textContent =
-      currentBilling === 'yearly'
-        ? `${fmt(p.yearlyPerMonth)} ₽/мес`
-        : `${fmt(p.monthly)} ₽/мес`;
-  }
-  if (modalSeats) {
-    modalSeats.min = p.minSeats;
-    modalSeats.max = p.maxSeats;
-    modalSeats.value = p.minSeats;
-    modalSeats.disabled = p.minSeats === p.maxSeats;
-  }
-  if (orderForm) orderForm.style.display = '';
-  if (orderSuccess) orderSuccess.classList.remove('is-visible');
-  $$('.seg__btn', modal).forEach((b) =>
-    b.classList.toggle('is-active', b.dataset.seg === currentBilling)
-  );
-  updateOrderTotal();
-  modal.classList.add('is-open');
-  document.body.style.overflow = 'hidden';
-  setTimeout(() => modalEmail?.focus(), 260);
-}
-
-function closeOrderModal() {
-  if (!modal) return;
-  modal.classList.remove('is-open');
-  document.body.style.overflow = '';
-}
-
-$$('[data-order]').forEach((btn) => {
-  btn.addEventListener('click', () => openOrderModal(btn.dataset.order));
-});
-$$('[data-modal-close]').forEach((btn) => btn.addEventListener('click', closeOrderModal));
-modal?.addEventListener('click', (e) => {
-  if (e.target === modal) closeOrderModal();
-});
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeOrderModal();
-});
-
-$$('.seg__btn', modal || document).forEach((b) => {
-  b.addEventListener('click', () => {
-    currentBilling = b.dataset.seg;
-    $$('.seg__btn', modal).forEach((x) => x.classList.toggle('is-active', x === b));
-    const p = PLANS[currentPlan];
-    if (modalPlanPrice && p) {
-      modalPlanPrice.textContent =
-        currentBilling === 'yearly'
-          ? `${fmt(p.yearlyPerMonth)} ₽/мес`
-          : `${fmt(p.monthly)} ₽/мес`;
-    }
-    updateOrderTotal();
-  });
-});
-
-modalSeats?.addEventListener('input', updateOrderTotal);
-modalPromo?.addEventListener('input', debounce(updateOrderTotal, 250));
-
-/* Валидация и отправка заказа */
-orderForm?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const emailField = modalEmail?.closest('.field');
-  const email = (modalEmail?.value || '').trim();
-  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  emailField?.classList.toggle('is-error', !validEmail);
-  if (!validEmail) return;
-
-  const agree = $('[data-modal-agree]', orderForm);
-  if (agree && !agree.checked) {
-    showToast('Нужно согласие', 'Отметьте согласие с условиями лицензионного договора.', 'error');
-    return;
   }
 
-  const submitBtn = $('button[type="submit"]', orderForm);
-  const originalText = submitBtn?.textContent;
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Оформляем…';
+  function demoKey() {
+    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    function chunk() {
+      var s = '';
+      for (var i = 0; i < 4; i++) s += alphabet[Math.floor(Math.random() * alphabet.length)];
+      return s;
+    }
+    return 'ALCH-' + chunk() + '-' + chunk() + '-' + chunk();
   }
 
-  try {
-    const data = await apiPost('api/order', {
-      plan: currentPlan,
-      billing: currentBilling,
-      seats: Number(modalSeats?.value || 1),
-      email,
-      promo: (modalPromo?.value || '').trim().toUpperCase(),
-    });
+  /* ---------- Модалка заказа ---------- */
+  (function orderModal() {
+    var modal = qs('#order-modal');
+    if (!modal) return;
+    var nameEl = qs('#order-name', modal);
+    var priceEl = qs('#order-price', modal);
+    var totalEl = qs('#order-total', modal);
+    var form = qs('#order-form', modal);
+    var success = qs('#order-success', modal);
+    var keyEl = qs('#order-key', modal);
+    var seg = qsa('.seg__btn', modal);
+    var current = { id: '', name: '', term: 'perp', prices: { d30: 0, y1: 0, perp: 0 } };
 
-    orderForm.style.display = 'none';
-    orderSuccess.classList.add('is-visible');
-    const keyEl = $('[data-license-key]', orderSuccess);
-    const metaEl = $('[data-order-meta]', orderSuccess);
-
-    if (data.demo) {
-      // Статический хостинг: генерируем ключ прямо в браузере
-      if (keyEl) keyEl.textContent = demoLicenseKey();
-      const calc = calcOrder(currentPlan, currentBilling, Number(modalSeats?.value || 1)) || { total: 0 };
-      const discount = PROMOS[(modalPromo?.value || '').trim().toUpperCase()] || 0;
-      if (metaEl) {
-        metaEl.textContent =
-          `${PLANS[currentPlan].name} · ${currentBilling === 'yearly' ? 'годовая' : 'помесячная'} оплата · ` +
-          `${fmt(Math.round(calc.total * (1 - discount)))} ₽ · демо-режим`;
-      }
-      showToast('Демо-режим', 'Сервер недоступен — заказ и ключ сгенерированы в браузере.');
-      return;
+    function updatePrice() {
+      var p = current.prices[current.term] || 0;
+      var labels = { d30: '30 дней', y1: '1 год', perp: 'бессрочно' };
+      if (priceEl) priceEl.textContent = fmtMoney(p) + ' · ' + labels[current.term];
+      if (totalEl) totalEl.innerHTML = fmtMoney(p) + '<small>' + labels[current.term] + '</small>';
     }
 
-    if (!data.ok) throw new Error(data.error || 'Не удалось оформить заказ');
-    if (keyEl) keyEl.textContent = data.order.licenseKey;
-    if (metaEl) {
-      metaEl.textContent = `${data.order.planName} · ${data.order.billing === 'yearly' ? 'годовая' : 'помесячная'} оплата · ${fmt(data.order.total)} ₽`;
-    }
-    showToast('Заказ оформлен', `Лицензия ${data.order.id} активна. Ключ продублирован на почту.`);
-  } catch (err) {
-    showToast('Ошибка оформления', err.message || 'Попробуйте позже.', 'error');
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = originalText;
-    }
-  }
-});
-
-/* Копирование ключа */
-$$('[data-copy]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const sel = btn.dataset.copy;
-    const el = $(sel);
-    const text = el?.textContent?.trim();
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('Скопировано', 'Ключ лицензии в буфере обмена.');
-    } catch {
-      showToast('Копирование недоступно', 'Выделите ключ вручную.', 'error');
-    }
-  });
-});
-
-/* ---------- Форма контактов ---------- */
-const contactForm = $('[data-contact-form]');
-if (contactForm) {
-  const successBox = $('[data-form-success]', contactForm.parentElement);
-  contactForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    let valid = true;
-    const fields = {
-      name: $('[name="name"]', contactForm),
-      email: $('[name="email"]', contactForm),
-      message: $('[name="message"]', contactForm),
-    };
-    Object.entries(fields).forEach(([key, input]) => {
-      if (!input) return;
-      const value = input.value.trim();
-      const ok = key === 'email'
-        ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)
-        : key === 'message' ? value.length >= 10 : value.length >= 2;
-      input.closest('.field')?.classList.toggle('is-error', !ok);
-      if (!ok) valid = false;
-    });
-    const consent = $('[name="consent"]', contactForm);
-    if (consent && !consent.checked) {
-      showToast('Нужно согласие', 'Подтвердите согласие на обработку данных.', 'error');
-      valid = false;
-    }
-    if (!valid) return;
-
-    const submitBtn = $('button[type="submit"]', contactForm);
-    const originalText = submitBtn?.textContent;
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Отправляем…';
-    }
-    try {
-      const data = await apiPost('api/contact', {
-        name: fields.name?.value.trim(),
-        email: fields.email?.value.trim(),
-        company: $('[name="company"]', contactForm)?.value.trim() || '',
-        topic: $('[name="topic"]', contactForm)?.value || 'other',
-        message: fields.message?.value.trim(),
-        consent: true,
+    function open(data) {
+      current.id = data.id;
+      current.name = data.name;
+      current.prices = { d30: +data.p30 || 0, y1: +data.pyear || 0, perp: +data.perp || 0 };
+      current.term = data.term && current.prices[data.term] ? data.term : 'perp';
+      if (nameEl) nameEl.textContent = data.name;
+      seg.forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-term') === current.term);
       });
-      contactForm.style.display = 'none';
-      successBox?.classList.add('is-visible');
-      if (data.demo) {
-        showToast('Демо-режим', `Обращение ${demoTicket()} принято (без сервера).`);
+      if (form) form.style.display = '';
+      if (success) success.style.display = 'none';
+      updatePrice();
+      modal.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+    }
+    function close() {
+      modal.classList.remove('is-open');
+      document.body.style.overflow = '';
+    }
+
+    qsa('[data-order]').forEach(function (btn) {
+      on(btn, 'click', function () {
+        open({
+          id: btn.getAttribute('data-order'),
+          name: btn.getAttribute('data-name') || 'Продукт',
+          p30: btn.getAttribute('data-p30'),
+          pyear: btn.getAttribute('data-pyear'),
+          perp: btn.getAttribute('data-perp'),
+          term: btn.getAttribute('data-term') || 'perp'
+        });
+      });
+    });
+
+    seg.forEach(function (b) {
+      on(b, 'click', function () {
+        seg.forEach(function (x) { x.classList.remove('is-active'); });
+        b.classList.add('is-active');
+        current.term = b.getAttribute('data-term') || 'perp';
+        updatePrice();
+      });
+    });
+
+    qsa('[data-modal-close]', modal).forEach(function (el) { on(el, 'click', close); });
+    on(modal, 'click', function (e) { if (e.target === modal) close(); });
+    on(document, 'keydown', function (e) {
+      if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
+    });
+
+    /* Копирование ключа */
+    var copyBtn = qs('#order-copy', modal);
+    on(copyBtn, 'click', function () {
+      if (!keyEl) return;
+      var text = keyEl.textContent.trim();
+      function done() { toast('Скопировано', 'Ключ активации в буфере обмена.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { toast('Копирование', text); });
       } else {
-        if (!data.ok) throw new Error(data.error || 'Не удалось отправить сообщение');
-        showToast('Сообщение отправлено', `Обращение №${data.ticket} — ответим в течение рабочего дня.`);
+        toast('Ключ', text);
       }
-    } catch (err) {
-      showToast('Ошибка отправки', err.message || 'Попробуйте позже.', 'error');
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
+    });
+
+    function showSuccess(key) {
+      if (keyEl) keyEl.textContent = key;
+      if (form) form.style.display = 'none';
+      if (success) success.style.display = '';
+    }
+
+    if (form) {
+      on(form, 'submit', function (e) {
+        e.preventDefault();
+        var email = qs('#order-email', form);
+        var hwid = qs('#order-hwid', form);
+        var terms = qs('#order-terms', form);
+        var ok = true;
+
+        [email, hwid].forEach(function (f) {
+          var wrap = f && f.closest('.field');
+          if (wrap) wrap.classList.remove('is-error');
+        });
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+          ok = false;
+          var wrap = email && email.closest('.field');
+          if (wrap) wrap.classList.add('is-error');
+        }
+        if (!terms || !terms.checked) {
+          ok = false;
+          toast('Нужно согласие', 'Примите условия оферты и согласие на обработку данных.', 'error');
+        }
+        if (!ok) return;
+
+        var payload = {
+          productId: current.id,
+          term: current.term,
+          hwid: hwid ? hwid.value.trim() : '',
+          email: email.value.trim()
+        };
+
+        var btn = qs('button[type="submit"]', form);
+        if (btn) { btn.disabled = true; btn.textContent = 'Совершается ритуал…'; }
+
+        postJSON('/api/order', payload).then(function (data) {
+          if (btn) { btn.disabled = false; btn.textContent = 'Получить ключ'; }
+          showSuccess(data.activationKey || data.licenseKey || demoKey());
+          toast('Ключ у вас', 'Активационный ключ выдан. Чек придёт на почту.');
+        }).catch(function (err) {
+          if (btn) { btn.disabled = false; btn.textContent = 'Получить ключ'; }
+          if (err && err.demo) {
+            showSuccess(demoKey());
+            toast('Демо-режим', 'Бекенд не подключён — ключ сгенерирован локально для демонстрации.');
+          } else {
+            toast('Не удалось выдать ключ', (err && err.message) || 'Попробуйте позже.', 'error');
+          }
+        });
+      });
+    }
+  })();
+
+  /* ---------- Подписка в подвале ---------- */
+  (function newsletter() {
+    var form = qs('#newsletter-form');
+    if (!form) return;
+    on(form, 'submit', function (e) {
+      e.preventDefault();
+      var input = qs('input[type="email"]', form);
+      var email = input ? input.value.trim() : '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast('Проверьте почту', 'Похоже, адрес указан с ошибкой.', 'error');
+        return;
       }
-    }
-  });
-}
+      postJSON('/api/subscribe', { email: email }).then(function () {
+        toast('Готово', 'Вы подписаны на вести мастерской.');
+        if (input) input.value = '';
+      }).catch(function (err) {
+        if (err && err.demo) {
+          toast('Готово', 'Вы подписаны (демо-режим).');
+          if (input) input.value = '';
+        } else {
+          toast('Не вышло', (err && err.message) || 'Попробуйте позже.', 'error');
+        }
+      });
+    });
+  })();
 
-/* ---------- Подписка в подвале ---------- */
-$$('[data-subscribe]').forEach((form) => {
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const input = $('input[type="email"]', form);
-    const email = (input?.value || '').trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      showToast('Проверьте почту', 'Похоже, адрес указан с ошибкой.', 'error');
-      return;
-    }
-    try {
-      const data = await apiPost('api/subscribe', { email });
-      input.value = '';
-      if (data.demo) {
-        showToast('Демо-режим', 'Подписка записана в браузере (сервер недоступен).');
-      } else {
-        if (!data.ok) throw new Error(data.error || 'Не удалось подписаться');
-        showToast('Вы подписаны', 'Раз в две недели — разборы и обновления продукта.');
-      }
-    } catch (err) {
-      showToast('Ошибка', err.message || 'Попробуйте позже.', 'error');
-    }
-  });
-});
-
-/* ---------- Калькулятор экономии (pricing) ---------- */
-(() => {
-  const calc = $('[data-calculator]');
-  if (!calc) return;
-  const teamRange = $('[data-calc="team"]', calc);
-  const hoursRange = $('[data-calc="hours"]', calc);
-  const rateRange = $('[data-calc="rate"]', calc);
-  const outTeam = $('[data-calc-out="team"]', calc);
-  const outHours = $('[data-calc-out="hours"]', calc);
-  const outRate = $('[data-calc-out="rate"]', calc);
-  const outMonthly = $$('[data-calc-out="monthly"]', calc);
-  const outAnnual = $$('[data-calc-out="annual"]', calc);
-  const outPayback = $('[data-calc-out="payback"]', calc);
-
-  const fill = (range) => {
-    const pct = ((range.value - range.min) / (range.max - range.min)) * 100;
-    range.style.setProperty('--fill', `${pct}%`);
-  };
-
-  const recalc = () => {
-    [teamRange, hoursRange, rateRange].forEach(fill);
-    const team = Number(teamRange.value);
-    const hours = Number(hoursRange.value);
-    const rate = Number(rateRange.value);
-    outTeam.textContent = `${team} чел.`;
-    outHours.textContent = `${hours} ч/нед`;
-    outRate.textContent = `${fmt(rate)} ₽`;
-
-    const AUTOMATION_SHARE = 0.38; // долю рутины берёт на себя Nexora
-    const monthlySave = Math.round(hours * 4.33 * rate * AUTOMATION_SHARE);
-    const annualSave = monthlySave * 12;
-    const planCostMonthly = team <= 5 ? 4900 : 4900 + (team - 5) * 890;
-    const paybackMonths = monthlySave > 0 ? planCostMonthly / monthlySave : 0;
-
-    outMonthly.forEach((el) => animateCounter(el, monthlySave, { duration: 500 }));
-    outAnnual.forEach((el) => animateCounter(el, annualSave, { duration: 600 }));
-    outPayback.textContent = paybackMonths < 1 ? 'меньше месяца' : `${paybackMonths.toFixed(1)} мес`;
-  };
-
-  [teamRange, hoursRange, rateRange].forEach((r) => r?.addEventListener('input', recalc));
-  recalc();
 })();
-
-/* ---------- Кнопка «наверх» ---------- */
-$$('[data-to-top]').forEach((btn) => {
-  btn.addEventListener('click', (e) => {
-    e.preventDefault();
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-  });
-});
-
-/* ---------- Год в подвале ---------- */
-$$('[data-year]').forEach((el) => {
-  el.textContent = String(new Date().getFullYear());
-});
-
-/* ---------- Failsafe: герой всегда виден ----------
-   CSS-анимации могут «замёрзнуть» в скрытых превью-фреймах —
-   через 2,2 с принудительно показываем заголовочную зону. */
-setTimeout(() => {
-  $$('[data-hero]').forEach((el) => {
-    const op = getComputedStyle(el).opacity;
-    if (op !== '1') {
-      el.style.opacity = '1';
-      el.style.transform = 'none';
-    }
-  });
-}, 2200);
