@@ -4,8 +4,9 @@
    ========================================================================== */
 const fs = require('fs');
 const path = require('path');
+const { spawn } = require('child_process');
 
-const BASE = process.env.BASE_URL || 'http://localhost:3000';
+let BASE = process.env.BASE_URL || 'http://localhost:3000';
 const PUBLIC = path.join(__dirname, '..', 'public');
 
 let passed = 0, failed = 0;
@@ -21,8 +22,34 @@ async function json(url, opts) {
   return { status: r.status, data };
 }
 
+/** Если сервер не отвечает — поднимаем свой на свободном порту. */
+async function ensureServer() {
+  try {
+    const r = await fetch(BASE + '/api/health', { signal: AbortSignal.timeout(1500) });
+    if (r.ok) return null;
+  } catch (e) { /* не запущен */ }
+
+  const port = process.env.TEST_PORT || 3456;
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    env: Object.assign({}, process.env, { PORT: String(port), HOST: '127.0.0.1' }),
+    stdio: 'ignore'
+  });
+  BASE = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(BASE + '/api/health', { signal: AbortSignal.timeout(500) });
+      if (r.ok) return child;
+    } catch (e) { /* ещё стартует */ }
+    await new Promise((s) => setTimeout(s, 250));
+  }
+  child.kill('SIGKILL');
+  throw new Error('Не удалось поднять тестовый сервер');
+}
+
 (async () => {
   console.log('\nALCHIMON · Smoke-тесты\n');
+  const server = await ensureServer();
+  if (server) console.log('  (поднят тестовый сервер ' + BASE + ')');
 
   /* ---------- API ---------- */
   const health = await json('/api/health');
@@ -114,6 +141,7 @@ async function json(url, opts) {
   ok('woff2-шрифты скачаны (>4)', fontsCount > 4, `фактически ${fontsCount}`);
 
   /* ---------- Итог ---------- */
+  if (server) server.kill('SIGTERM');
   console.log(`\nПройдено: ${passed}, провалено: ${failed}\n`);
   process.exit(failed ? 1 : 0);
 })().catch((e) => {
