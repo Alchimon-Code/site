@@ -1077,3 +1077,48 @@
   color: var(--gold-bright);
 }
 .contact-pill svg { width: 18px; height: 18px; color: var(--gold-bright); flex: none; }
+
+
+/* ════════ УСИЛЕНИЕ МИСТИКИ (v3) ════════ */
+
+/* Туман плотнее и живее */
+.fog__blob { opacity: 0.85; filter: blur(52px); }
+.fog__blob--a { width: 64vw; height: 64vw; }
+.fog__blob--b { width: 56vw; height: 56vw; }
+.fog__blob--c { width: 50vw; height: 50vw; }
+
+/* Водяные знаки заметнее */
+.watermark {
+  opacity: 0.13;
+  width: min(660px, 60vw);
+}
+
+/* Ритуальный круг ярче */
+.cta__ring {
+  opacity: 0.62;
+  filter: drop-shadow(0 0 42px rgba(201, 162, 39, 0.28));
+}
+
+/* Свечение курсора сильнее */
+.cursor-glow {
+  background: radial-gradient(closest-side, rgba(201, 162, 39, 0.17), transparent 70%);
+}
+
+/* Живое золото: волна по буквам заголовка */
+.hero__title .line--gold .ch {
+  background-size: 220% 100%;
+  animation: ch-in 0.75s var(--ease) forwards, gold-shimmer 7s linear 1.1s infinite;
+}
+
+/* Полосы света на разделителях секций */
+.section--night .section__head::before,
+.section--night2 .section__head::before {
+  content: '';
+  display: block;
+  width: 180px;
+  height: 2px;
+  margin-bottom: 6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  box-shadow: 0 0 16px rgba(201, 162, 39, 0.5);
+}

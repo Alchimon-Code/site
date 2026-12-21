@@ -184,7 +184,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function seed() {
-      var count = Math.min(64, Math.round(W / 22));
+      var count = Math.min(90, Math.round(W / 16));
       parts = [];
       for (var i = 0; i < count; i++) {
         parts.push({
@@ -194,7 +194,7 @@
           vy: -(0.08 + Math.random() * 0.3),
           sway: Math.random() * Math.PI * 2,
           swaySpeed: 0.002 + Math.random() * 0.006,
-          a: 0.05 + Math.random() * 0.4,
+          a: 0.12 + Math.random() * 0.5,
           warm: Math.random() > 0.72
         });
       }
@@ -695,6 +695,29 @@
       if (clicks >= 5) {
         clicks = 0;
         toast('Печать открыта', 'Мастерская шепчет: точность — это терпение, ставшее формулой.');
+      }
+    });
+  })();
+
+  /* ---------- Парящие руны в тумане ---------- */
+  (function runes() {
+    if (reduceMotion) return;
+    var glyphs = ['✦', '◆', '❖', '☾', '⚗', '✧', '✵'];
+    qsa('.fog').forEach(function (fog) {
+      for (var i = 0; i < 7; i++) {
+        var r = document.createElement('span');
+        r.className = 'rune';
+        r.setAttribute('aria-hidden', 'true');
+        r.textContent = glyphs[i % glyphs.length];
+        r.style.left = (5 + Math.random() * 90).toFixed(1) + '%';
+        r.style.top = (6 + Math.random() * 88).toFixed(1) + '%';
+        r.style.fontSize = (13 + Math.random() * 22).toFixed(0) + 'px';
+        r.style.animationDuration = (7 + Math.random() * 8).toFixed(1) + 's';
+        r.style.animationDelay = (-Math.random() * 9).toFixed(1) + 's';
+        var o = (0.16 + Math.random() * 0.34).toFixed(2);
+        r.style.setProperty('--o', o);
+        r.style.opacity = o;
+        fog.appendChild(r);
       }
     });
   })();

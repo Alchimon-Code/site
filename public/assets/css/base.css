@@ -1193,3 +1193,74 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   border-radius: 50%;
   animation: spin-slow 16s linear infinite;
 }
+
+
+/* ---------- Луна-свечение в герое ---------- */
+.hero::after {
+  content: '';
+  position: absolute;
+  top: -12%;
+  right: 2%;
+  width: min(580px, 54vw);
+  height: min(580px, 54vw);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 36%,
+    rgba(242, 217, 138, 0.34),
+    rgba(201, 162, 39, 0.15) 42%,
+    rgba(109, 75, 176, 0.1) 62%,
+    transparent 72%);
+  filter: blur(2px);
+  pointer-events: none;
+  z-index: 1;
+  animation: flicker 9s ease-in-out infinite;
+}
+
+/* ---------- Золотой проблеск на кнопках ---------- */
+.btn--gold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.55) 48%, transparent 60%);
+  transform: translateX(-115%);
+  animation: sheen 5.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sheen {
+  0%, 58% { transform: translateX(-115%); }
+  80%, 100% { transform: translateX(115%); }
+}
+
+/* ---------- Живое золото в заголовке ---------- */
+@keyframes gold-shimmer {
+  0% { background-position: 130% 0; }
+  100% { background-position: -130% 0; }
+}
+
+/* ---------- Парящие руны ---------- */
+.rune {
+  position: absolute;
+  color: var(--gold-bright);
+  pointer-events: none;
+  text-shadow: 0 0 18px rgba(201, 162, 39, 0.55);
+  animation: rune-drift 9s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes rune-drift {
+  0%, 100% { transform: translateY(0) rotate(0deg); opacity: var(--o, 0.3); }
+  50% { transform: translateY(-26px) rotate(14deg); opacity: calc(var(--o, 0.3) * 1.7); }
+}
+
+/* ---------- Золотая нить под шапкой ---------- */
+.header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.55), transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.header.is-scrolled::after { opacity: 1; }
