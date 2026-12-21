@@ -232,14 +232,24 @@
     var hero = qs('.hero');
     var ring = qs('.hero__sigil-ring');
     if (!hero || !ring || reduceMotion) return;
+    var mx = 0, my = 0, scrollOff = 0;
+    function applyRing() {
+      ring.style.transform = 'translateY(-50%) translate(' + mx + 'px,' + (my + scrollOff) + 'px)';
+    }
     on(hero, 'mousemove', function (e) {
       var r = hero.getBoundingClientRect();
-      var dx = (e.clientX - r.left) / r.width - 0.5;
-      var dy = (e.clientY - r.top) / r.height - 0.5;
-      ring.style.transform = 'translateY(-50%) translate(' + (dx * 22) + 'px,' + (dy * 18) + 'px)';
+      mx = ((e.clientX - r.left) / r.width - 0.5) * 22;
+      my = ((e.clientY - r.top) / r.height - 0.5) * 18;
+      applyRing();
+    }, { passive: true });
+    on(window, 'scroll', function () {
+      var y = window.scrollY;
+      scrollOff = y < window.innerHeight * 1.6 ? y * -0.09 : scrollOff;
+      applyRing();
     }, { passive: true });
     on(hero, 'mouseleave', function () {
-      ring.style.transform = 'translateY(-50%)';
+      mx = 0; my = 0;
+      applyRing();
     });
   })();
 
@@ -720,6 +730,411 @@
         fog.appendChild(r);
       }
     });
+  })();
+
+  /* ---------- Счётчики свитка цифр ---------- */
+  (function counters() {
+    var els = qsa('[data-count]');
+    if (!els.length) return;
+    function fmtCount(v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function run(el) {
+      if (el._done) return;
+      el._done = true;
+      var target = parseFloat(el.getAttribute('data-count')) || 0;
+      if (reduceMotion) { el.textContent = fmtCount(target); return; }
+      var dur = 1500, t0 = performance.now();
+      (function tick(now) {
+        var k = Math.min((now - t0) / dur, 1);
+        var v = target * (1 - Math.pow(1 - k, 3));
+        el.textContent = fmtCount(Math.round(v));
+        if (k < 1) requestAnimationFrame(tick);
+      })(t0);
+    }
+    if (!('IntersectionObserver' in window)) { els.forEach(run); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.4 });
+    els.forEach(function (el) { io.observe(el); });
+    setTimeout(function () { els.forEach(run); }, 3000);
+  })();
+
+  /* ---------- Лунный оракул (реальная астрономия) ---------- */
+  (function moon() {
+    var titleEl = qs('#moon-title');
+    var textEl = qs('#moon-text');
+    var shadow = qs('#moon-shadow');
+    if (!titleEl) return;
+    var SYN = 29.530588853;
+    var epoch = Date.UTC(2000, 0, 6, 18, 14, 0);
+    var days = (Date.now() - epoch) / 86400000;
+    var phase = ((days / SYN) % 1 + 1) % 1;
+    var illum = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+    var data = [
+      ['Новолуние', 'Тьма замыкает круг — время чертить новые расчёты'],
+      ['Растущий серп', 'Свет прибывает — начатое укрепится'],
+      ['Первая четверть', 'Полдороги пройдено — держите точность'],
+      ['Растущая луна', 'Сила растёт — завершайте сложные системы'],
+      ['Полнолуние', 'Полный свет — проверьте результаты дважды'],
+      ['Убывающая луна', 'Свет убывает — время документации'],
+      ['Последняя четверть', 'Освободите чертежи от лишнего'],
+      ['Убывающий серп', 'Тишина перед новолунием — архивируйте знания']
+    ];
+    var idx = Math.floor(phase * 8 + 0.5) % 8;
+    titleEl.textContent = data[idx][0] + ' · ' + Math.round(illum * 100) + '%';
+    textEl.textContent = data[idx][1];
+    if (shadow) shadow.style.transform = 'translateX(' + (-illum * 100).toFixed(1) + '%)';
+  })();
+
+  /* ---------- Свиток продукта ---------- */
+  (function folio() {
+    var modal = qs('#folio-modal');
+    if (!modal) return;
+    var GUIDE_SLUGS = {
+      smetazen: 'ks2-ks3-aosr-pto', electrozen: 'elektroshchit-ugo-pue7',
+      teplozen: 'teplopoteri-sp50-kollektor', ventzen: 'ventilyaciya-skorost-poteri',
+      vodozen: 'vodokanal-balans-sp30-644', pozharzen: 'kategorii-pb-sp12-evakuaciya',
+      skladzen: 'adresnyj-sklad-abc-xyz-pogruzka', trudzen: 'ohrana-truda-etn-767n-opr',
+      ecozen: 'ekologiya-zhurnal-1028-nvos', metrozen: 'metrologiya-grafik-poverki-arshin',
+      rknzen: 'audit-152fz-ispdn-pp1119', kadrzen: 'tabel-t13-grafik-otpuskov-t7',
+      zakupzen: 'nmck-44fz-567-audit-tz', doczen: 'schet-qr-gost-56042-upd',
+      arhivzen: 'elektronnyj-arhiv-sroki-236', transzen: 'putevye-listy-390-gsm-mintrans',
+      sellerzen: 'etiketki-58x40-datamatrix-kiz', ordzen: 'markirovka-reklamy-erid-sbor-3',
+      rutubezen: 'paketnaya-konvertaciya-4k-hls', deskzen: 'razbor-rabochego-stola-dublikaty-zip'
+    };
+    var DL_NAMES = {
+      smetazen: 'СметаПТО', electrozen: 'ЭлектроЩит', teplozen: 'ТеплоРасчёт',
+      ventzen: 'ВентПроект', vodozen: 'ВодоКанал', pozharzen: 'ПожарПроект',
+      skladzen: 'СкладЛогист', trudzen: 'ОхранаТруда', ecozen: 'ЭкологОтчёт',
+      metrozen: 'Метролог', rknzen: 'ПерсДанные', kadrzen: 'КадрыТабель',
+      zakupzen: 'ГосЗакупки', doczen: 'ДокументБизнес', arhivzen: 'АрхивПоиск',
+      transzen: 'АвтоПарк', sellerzen: 'ТоргМаркет', ordzen: 'РекламМаркировка',
+      rutubezen: 'МедиаСтудия', deskzen: 'ПорядокПК'
+    };
+
+    function open(card, id, page) {
+      var g = function (sel) { var el = qs(sel, card); return el ? el.textContent.trim() : '—'; };
+      qs('#folio-no', modal).textContent = g('.artifact__no');
+      qs('#folio-cat', modal).textContent = g('.artifact__cat');
+      qs('#folio-name', modal).textContent = g('.artifact__name');
+      qs('#folio-norms', modal).textContent = g('.artifact__norms');
+      qs('#folio-desc', modal).textContent = g('.artifact__desc');
+
+      var base = DL_NAMES[id] || 'Программа';
+      qs('#folio-dl', modal).href = 'https://alchimonstore.ru/downloads/' +
+        encodeURIComponent(base + '_Установка_5.1.0.exe');
+      var slug = GUIDE_SLUGS[id];
+      var guideLink = qs('#folio-guide', modal);
+      if (slug) {
+        guideLink.href = 'https://alchimonstore.ru/guides/' + slug;
+        guideLink.style.display = '';
+      } else {
+        guideLink.style.display = 'none';
+      }
+      qs('#folio-page', modal).href = page || 'https://alchimonstore.ru/';
+
+      var buy = qs('[data-order="' + id + '"]', card);
+      if (buy) {
+        qs('#folio-prices', modal).textContent =
+          '30 дней ' + fmtMoney(+buy.getAttribute('data-p30') || 0) +
+          ' · 1 год ' + fmtMoney(+buy.getAttribute('data-pyear') || 0) +
+          ' · бессрочно ' + fmtMoney(+buy.getAttribute('data-perp') || 0);
+        qs('#folio-buy', modal).onclick = function () {
+          close();
+          buy.click();
+        };
+      }
+      modal.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+    }
+    function close() {
+      modal.classList.remove('is-open');
+      document.body.style.overflow = '';
+    }
+
+    qsa('[data-folio]').forEach(function (btn) {
+      on(btn, 'click', function () {
+        var card = btn.closest('.artifact');
+        if (card) open(card, btn.getAttribute('data-folio'), btn.getAttribute('data-page'));
+      });
+    });
+    qsa('[data-modal-close]', modal).forEach(function (el) { on(el, 'click', close); });
+    on(modal, 'click', function (e) { if (e.target === modal) close(); });
+    on(document, 'keydown', function (e) {
+      if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
+    });
+  })();
+
+  /* ---------- Три оракула: вкладки, тепло, воздух ---------- */
+  (function oracles() {
+    var tabs = qsa('.oracle-tab');
+    if (tabs.length) {
+      tabs.forEach(function (tab) {
+        on(tab, 'click', function () {
+          tabs.forEach(function (t) { t.classList.remove('is-active'); });
+          tab.classList.add('is-active');
+          var key = tab.getAttribute('data-otab');
+          qsa('[data-opanel]').forEach(function (panel) {
+            panel.classList.toggle('is-active', panel.getAttribute('data-opanel') === key);
+          });
+        });
+      });
+    }
+
+    function fillRange(el) {
+      if (!el) return;
+      var min = +el.min || 0, max = +el.max || 100;
+      el.style.setProperty('--fill', (((+el.value - min) / (max - min)) * 100) + '%');
+    }
+    function num(v, d) { return v.toFixed(d === undefined ? 1 : d).replace('.', ','); }
+
+    /* Тепло */
+    var hArea = qs('#h-area'), hHeight = qs('#h-height'), hTout = qs('#h-tout'), hInsul = qs('#h-insul');
+    if (hArea) {
+      function calcHeat() {
+        var V = +hArea.value * +hHeight.value;
+        var dT = 21 - (+hTout.value);
+        var Q = V * dT * (+hInsul.value);
+        qs('#h-area-out').textContent = hArea.value + ' м²';
+        qs('#h-height-out').textContent = num(+hHeight.value) + ' м';
+        qs('#h-tout-out').textContent = '−' + Math.abs(+hTout.value) + ' °C';
+        qs('#h-power').textContent = num(Q / 1000);
+        qs('#h-loss').textContent = Math.round(Q).toLocaleString('ru-RU') + ' Вт';
+        qs('#h-rads').textContent = Math.ceil(Q / 180) + ' × 180 Вт';
+        qs('#h-flow').textContent = Math.round(Q * 0.043) + ' кг/ч';
+        qs('#h-verdict').textContent = Q / 1000 < 25
+          ? 'Оракул вещает: тепло найдёт каждый угол.'
+          : 'Оракул вещает: разделите систему на контуры.';
+        [hArea, hHeight, hTout].forEach(fillRange);
+      }
+      [hArea, hHeight, hTout, hInsul].forEach(function (el) {
+        on(el, 'input', calcHeat);
+        on(el, 'change', calcHeat);
+      });
+      calcHeat();
+    }
+
+    /* Воздух */
+    var aArea = qs('#a-area'), aHeight = qs('#a-height'), aType = qs('#a-type'), aVel = qs('#a-vel');
+    if (aArea) {
+      function calcAir() {
+        var V = +aArea.value * +aHeight.value;
+        var L = (+aType.value) * V;
+        var sec = L / (3600 * (+aVel.value));
+        var dia = Math.sqrt(4 * sec / Math.PI) * 1000;
+        var std = [100, 125, 160, 200, 250, 315, 400, 500, 630];
+        var pick = std.find(function (d) { return d >= dia; }) || 630;
+        qs('#a-area-out').textContent = aArea.value + ' м²';
+        qs('#a-height-out').textContent = num(+aHeight.value) + ' м';
+        qs('#a-vel-out').textContent = aVel.value + ' м/с';
+        qs('#a-flow').textContent = Math.round(L).toLocaleString('ru-RU');
+        qs('#a-bal').textContent = Math.round(L / 2) + ' · ' + Math.round(L / 2) + ' м³/ч';
+        qs('#a-sec').textContent = Math.round(sec * 10000) + ' см²';
+        qs('#a-dia').textContent = 'Ø ' + pick + ' мм';
+        qs('#a-verdict').textContent = L < 3000
+          ? 'Оракул вещает: воздух движется верно.'
+          : 'Оракул вещает: разделите приток на несколько ветвей.';
+        [aArea, aHeight, aVel].forEach(fillRange);
+      }
+      [aArea, aHeight, aType, aVel].forEach(function (el) {
+        on(el, 'input', calcAir);
+        on(el, 'change', calcAir);
+      });
+      calcAir();
+    }
+  })();
+
+  /* ---------- Искры курсора ---------- */
+  (function sparks() {
+    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+    var canvas = document.createElement('canvas');
+    canvas.className = 'spark-layer';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = 0, H = 0, parts = [], lastEmit = 0;
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    on(window, 'resize', resize, { passive: true });
+    on(window, 'mousemove', function (e) {
+      var now = performance.now();
+      if (now - lastEmit < 55) return;
+      lastEmit = now;
+      parts.push({
+        x: e.clientX + (Math.random() - 0.5) * 14,
+        y: e.clientY + (Math.random() - 0.5) * 14,
+        vx: (Math.random() - 0.5) * 0.7,
+        vy: -0.35 - Math.random() * 0.85,
+        life: 1,
+        decay: 0.012 + Math.random() * 0.02,
+        r: 1 + Math.random() * 2.2
+      });
+      if (parts.length > 200) parts.splice(0, parts.length - 200);
+    }, { passive: true });
+    (function loop() {
+      ctx.clearRect(0, 0, W, H);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.005;
+        p.life -= p.decay;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(242, 214, 138,' + (p.life * 0.85).toFixed(3) + ')';
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = 'rgba(255, 170, 90, 0.75)';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      requestAnimationFrame(loop);
+    })();
+  })();
+
+  /* ---------- Наклон карточек ---------- */
+  (function tilt() {
+    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+    qsa('.artifact').forEach(function (card) {
+      on(card, 'mousemove', function (e) {
+        var r = card.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width - 0.5;
+        var py = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = 'perspective(900px) rotateX(' + (-py * 5).toFixed(2) +
+          'deg) rotateY(' + (px * 6).toFixed(2) + 'deg) translateY(-6px)';
+      });
+      on(card, 'mouseleave', function () { card.style.transform = ''; });
+    });
+  })();
+
+  /* ---------- Шёпот мастерской (эмбиент) ---------- */
+  (function whisper() {
+    var btn = document.createElement('button');
+    btn.className = 'whisper-btn';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Шёпот мастерской — атмосферный звук');
+    btn.innerHTML = '\u{1F56F}<span class="whisper-btn__label">шёпот мастерской</span>';
+    document.body.appendChild(btn);
+
+    var actx = null, master = null, isOn = false;
+
+    function build() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('no audio');
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0;
+      master.connect(actx.destination);
+
+      /* ветер: красноватый шум через дышащий фильтр */
+      var len = actx.sampleRate * 2;
+      var buf = actx.createBuffer(1, len, actx.sampleRate);
+      var d = buf.getChannelData(0);
+      var last = 0;
+      for (var i = 0; i < len; i++) {
+        var w = Math.random() * 2 - 1;
+        last = (last + 0.02 * w) / 1.02;
+        d[i] = last * 3.2;
+      }
+      var noise = actx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      var lp = actx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 380;
+      lp.Q.value = 0.7;
+      var ng = actx.createGain();
+      ng.gain.value = 0.5;
+      noise.connect(lp);
+      lp.connect(ng);
+      ng.connect(master);
+      noise.start();
+
+      var lfo = actx.createOscillator();
+      lfo.frequency.value = 0.07;
+      var lg = actx.createGain();
+      lg.gain.value = 150;
+      lfo.connect(lg);
+      lg.connect(lp.frequency);
+      lfo.start();
+
+      /* дрон: расстроенные волны с трепетом */
+      [[55, 'triangle', 0.05, 0.02, 0.05], [82.41, 'triangle', 0.035, 0.015, 0.08], [110, 'sine', 0.02, 0.01, 0.11]]
+        .forEach(function (cfg) {
+          var o = actx.createOscillator();
+          o.type = cfg[1];
+          o.frequency.value = cfg[0];
+          var g = actx.createGain();
+          g.gain.value = cfg[2];
+          var trem = actx.createOscillator();
+          trem.frequency.value = cfg[4];
+          var tg = actx.createGain();
+          tg.gain.value = cfg[3];
+          trem.connect(tg);
+          tg.connect(g.gain);
+          trem.start();
+          o.connect(g);
+          g.connect(master);
+          o.start();
+        });
+    }
+
+    on(btn, 'click', function () {
+      try {
+        if (!actx) build();
+        if (actx.state === 'suspended') actx.resume();
+        isOn = !isOn;
+        btn.classList.toggle('is-on', isOn);
+        var now = actx.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(master.gain.value, now);
+        master.gain.linearRampToValueAtTime(isOn ? 0.55 : 0, now + 1.4);
+        toast(isOn ? 'Шёпот включён' : 'Шёпот затих',
+          isOn ? 'Мастерская дышит. Громкость — системным регулятором.' : 'Тишина вернулась.');
+      } catch (e) {
+        toast('Звук недоступен', 'Браузер не дал звука — молчим достойно.', 'error');
+      }
+    });
+  })();
+
+  /* ---------- Печать-загрузчик ---------- */
+  (function ritualLoader() {
+    if (reduceMotion || sessionStorage.getItem('alchimon-loaded')) return;
+    try { sessionStorage.setItem('alchimon-loaded', '1'); } catch (e) { /* приватный режим */ }
+    var el = document.createElement('div');
+    el.className = 'ritual-loader';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML =
+      '<svg viewBox="0 0 130 130" fill="none">' +
+      '<circle class="draw" cx="65" cy="65" r="58" stroke="#c9a227" stroke-width="1.6"/>' +
+      '<circle class="draw-slow" cx="65" cy="65" r="42" stroke="rgba(201,162,39,0.6)" stroke-width="1" stroke-dasharray="6 9"/>' +
+      '<path class="draw" d="M65 22 L102 92 H28 Z" stroke="#f2d98a" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<circle cx="65" cy="65" r="4" fill="#f2d98a"/></svg>';
+    document.body.appendChild(el);
+    function done() {
+      el.classList.add('is-done');
+      setTimeout(function () { el.remove(); }, 800);
+    }
+    setTimeout(done, 1500);
+  })();
+
+  /* ---------- Оракул 404 ---------- */
+  (function nfOracle() {
+    var el = qs('#nf-artifact');
+    if (!el) return;
+    var picks = [
+      'артефакт № 02 — «ЭлектроЩит: Схемы ПУЭ»',
+      'артефакт № 07 — «СкладЛогист»',
+      'артефакт № 12 — «КадрыТабель»',
+      'артефакт № 17 — «ТоргМаркет»',
+      'артефакт № 20 — «ПорядокПК»'
+    ];
+    el.textContent = picks[Math.floor(Math.random() * picks.length)];
   })();
 
 })();

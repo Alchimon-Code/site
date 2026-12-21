@@ -93,7 +93,7 @@ function serveStatic(req, res, pathname) {
       const enc = (req.headers['accept-encoding'] || '').toString();
       const headers = {
         'Content-Type': type,
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+        'Cache-Control': 'no-cache',
         'Access-Control-Allow-Origin': '*',
         'Last-Modified': stat.mtime.toUTCString()
       };

@@ -126,6 +126,9 @@ async function ensureServer() {
   ok('index.html: модалка заказа на месте', idx.includes('id="order-modal"'));
   ok('index.html: Telegram-бот указан', idx.includes('t.me/AlchimonStore_bot'));
   ok('index.html: почта поддержки указана', idx.includes('Alchimon@yandex.ru'));
+  ok('index.html: библиотека гайдов на месте', idx.includes('id="guides"'));
+  ok('index.html: свиток продукта на месте', idx.includes('id="folio-modal"'));
+  ok('index.html: три оракула', (idx.match(/data-opanel=/g) || []).length === 3);
   ok('index.html: без абсолютных путей (/assets)', !/(href|src|action)="\//.test(idx));
 
   const nf = await (await fetch(`${BASE}/404.html`)).text();
