@@ -72,7 +72,11 @@ function build() {
     const vars = PAGES[file];
     if (!vars) throw new Error(`Нет конфига для страницы: ${file}`);
     const src = fs.readFileSync(path.join(PAGES_DIR, file), 'utf8');
-    const html = renderTemplate(src, vars);
+    let html = renderTemplate(src, vars);
+
+    // Абсолютные пути → относительные: сайт работает и в подкаталоге
+    // (GitHub Pages: https://user.github.io/site/), и в корне сервера.
+    html = html.replace(/(href|src|action)="\//g, '$1="');
 
     const unresolved = html.match(/\{\{[^}]+\}\}/g);
     if (unresolved) {

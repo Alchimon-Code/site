@@ -2,6 +2,7 @@
    NEXORA · app.js — интерактив и анимации фронтенда:
    шапка, мобильное меню, reveal-система, параллакс, счётчики, табы, FAQ,
    тарифный переключатель, модальное окно заказа, формы, тосты, калькулятор.
+   Работает и с Node-бекендом, и в статическом демо-режиме (GitHub Pages).
    ========================================================================== */
 'use strict';
 
@@ -62,6 +63,35 @@ function showToast(title, text = '', type = 'success') {
     el.classList.add('is-leaving');
     el.addEventListener('animationend', () => el.remove(), { once: true });
   }, 4200);
+}
+
+/* ---------- API и демо-режим статического хостинга ----------
+   На GitHub Pages нет сервера: POST уходит в 404, и мы эмулируем
+   ответ прямо в браузере, чтобы демо оставался интерактивным. */
+async function apiPost(path, payload) {
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 404) return { demo: true };
+    return await res.json();
+  } catch {
+    return { demo: true };
+  }
+}
+
+const KEY_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+function demoLicenseKey() {
+  const block = () =>
+    Array.from({ length: 5 }, () => KEY_ALPHABET[Math.floor(Math.random() * KEY_ALPHABET.length)]).join('');
+  return `NX-${block()}-${block()}-${block()}`;
+}
+function demoTicket() {
+  const d = new Date();
+  const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return `INC-${ymd}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
 }
 
 /* ---------- Шапка и мобильное меню ---------- */
@@ -222,7 +252,7 @@ function animateCounter(el, target, { digits = 0, suffix = '', prefix = '', dura
     const api = el.dataset.source === 'api';
 
     if (api && key) {
-      fetch('/api/stats')
+      fetch('api/stats')
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((data) => {
           const val = Number(data[key] ?? fallback);
@@ -300,10 +330,7 @@ $$('.faq').forEach((faq) => {
     buttons.forEach((b) => b.classList.toggle('is-active', b.dataset.billingBtn === mode));
     priceEls.forEach((el) => {
       const next = Number(mode === 'yearly' ? el.dataset.yearly : el.dataset.monthly);
-      const cur = Number(el.textContent.replace(/\D/g, '')) || 0;
       animateCounter(el, next, { duration: 520 });
-      // сохраняем визуальный счётчик для формата
-      void cur;
     });
     $$('[data-billed-note]').forEach((el) => {
       el.textContent = mode === 'yearly' ? el.dataset.billedYearly : el.dataset.billedMonthly;
@@ -467,26 +494,35 @@ orderForm?.addEventListener('submit', async (e) => {
   }
 
   try {
-    const res = await fetch('/api/order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        plan: currentPlan,
-        billing: currentBilling,
-        seats: Number(modalSeats?.value || 1),
-        email,
-        promo: (modalPromo?.value || '').trim().toUpperCase(),
-      }),
+    const data = await apiPost('api/order', {
+      plan: currentPlan,
+      billing: currentBilling,
+      seats: Number(modalSeats?.value || 1),
+      email,
+      promo: (modalPromo?.value || '').trim().toUpperCase(),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'Не удалось оформить заказ');
-    }
+
     orderForm.style.display = 'none';
     orderSuccess.classList.add('is-visible');
     const keyEl = $('[data-license-key]', orderSuccess);
-    if (keyEl) keyEl.textContent = data.order.licenseKey;
     const metaEl = $('[data-order-meta]', orderSuccess);
+
+    if (data.demo) {
+      // Статический хостинг: генерируем ключ прямо в браузере
+      if (keyEl) keyEl.textContent = demoLicenseKey();
+      const calc = calcOrder(currentPlan, currentBilling, Number(modalSeats?.value || 1)) || { total: 0 };
+      const discount = PROMOS[(modalPromo?.value || '').trim().toUpperCase()] || 0;
+      if (metaEl) {
+        metaEl.textContent =
+          `${PLANS[currentPlan].name} · ${currentBilling === 'yearly' ? 'годовая' : 'помесячная'} оплата · ` +
+          `${fmt(Math.round(calc.total * (1 - discount)))} ₽ · демо-режим`;
+      }
+      showToast('Демо-режим', 'Сервер недоступен — заказ и ключ сгенерированы в браузере.');
+      return;
+    }
+
+    if (!data.ok) throw new Error(data.error || 'Не удалось оформить заказ');
+    if (keyEl) keyEl.textContent = data.order.licenseKey;
     if (metaEl) {
       metaEl.textContent = `${data.order.planName} · ${data.order.billing === 'yearly' ? 'годовая' : 'помесячная'} оплата · ${fmt(data.order.total)} ₽`;
     }
@@ -552,23 +588,22 @@ if (contactForm) {
       submitBtn.textContent = 'Отправляем…';
     }
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: fields.name?.value.trim(),
-          email: fields.email?.value.trim(),
-          company: $('[name="company"]', contactForm)?.value.trim() || '',
-          topic: $('[name="topic"]', contactForm)?.value || 'other',
-          message: fields.message?.value.trim(),
-          consent: true,
-        }),
+      const data = await apiPost('api/contact', {
+        name: fields.name?.value.trim(),
+        email: fields.email?.value.trim(),
+        company: $('[name="company"]', contactForm)?.value.trim() || '',
+        topic: $('[name="topic"]', contactForm)?.value || 'other',
+        message: fields.message?.value.trim(),
+        consent: true,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.error || 'Не удалось отправить сообщение');
       contactForm.style.display = 'none';
       successBox?.classList.add('is-visible');
-      showToast('Сообщение отправлено', `Обращение №${data.ticket} — ответим в течение рабочего дня.`);
+      if (data.demo) {
+        showToast('Демо-режим', `Обращение ${demoTicket()} принято (без сервера).`);
+      } else {
+        if (!data.ok) throw new Error(data.error || 'Не удалось отправить сообщение');
+        showToast('Сообщение отправлено', `Обращение №${data.ticket} — ответим в течение рабочего дня.`);
+      }
     } catch (err) {
       showToast('Ошибка отправки', err.message || 'Попробуйте позже.', 'error');
     } finally {
@@ -591,15 +626,14 @@ $$('[data-subscribe]').forEach((form) => {
       return;
     }
     try {
-      const res = await fetch('/api/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.error || 'Не удалось подписаться');
+      const data = await apiPost('api/subscribe', { email });
       input.value = '';
-      showToast('Вы подписаны', 'Раз в две недели — разборы и обновления продукта.');
+      if (data.demo) {
+        showToast('Демо-режим', 'Подписка записана в браузере (сервер недоступен).');
+      } else {
+        if (!data.ok) throw new Error(data.error || 'Не удалось подписаться');
+        showToast('Вы подписаны', 'Раз в две недели — разборы и обновления продукта.');
+      }
     } catch (err) {
       showToast('Ошибка', err.message || 'Попробуйте позже.', 'error');
     }
