@@ -529,7 +529,10 @@
   color: var(--text-ink);
 }
 .artifact__price .val small { font-size: 0.62em; font-weight: 500; color: var(--text-mute); }
-.artifact__actions { display: flex; gap: 8px; }
+.artifact__foot { flex-wrap: wrap; }
+.artifact__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.artifact__details { color: var(--text-ink); border-color: var(--line); }
+.artifact__actions .btn { min-height: 44px; }
 .icon-btn {
   width: 42px;
   height: 42px;
