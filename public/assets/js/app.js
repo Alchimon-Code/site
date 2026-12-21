@@ -1124,18 +1124,49 @@
     })();
   })();
 
-  /* ---------- Наклон карточек ---------- */
-  (function tilt() {
+  /* ---------- Парение карточек ---------- */
+  (function levitate() {
     if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
     qsa('.artifact').forEach(function (card) {
+      var raf = 0;
+      var tRotX = 0, tRotY = 0, rotX = 0, rotY = 0;
+      var hovering = false, t0 = 0, lift = -12;
+
+      function frame(now) {
+        rotX += (tRotX - rotX) * 0.11;
+        rotY += (tRotY - rotY) * 0.11;
+        var bob = hovering ? Math.sin((now - t0) / 950) * 2.4 : 0;
+        card.style.transform =
+          'perspective(950px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) +
+          'deg) translateY(' + (lift + bob).toFixed(2) + 'px)';
+        if (hovering || Math.abs(rotX) > 0.05 || Math.abs(rotY) > 0.05) {
+          raf = requestAnimationFrame(frame);
+        } else {
+          raf = 0;
+        }
+      }
+
+      on(card, 'mouseenter', function () {
+        hovering = true;
+        t0 = performance.now();
+        card.classList.remove('is-settling');
+        if (!raf) raf = requestAnimationFrame(frame);
+      });
       on(card, 'mousemove', function (e) {
         var r = card.getBoundingClientRect();
-        var px = (e.clientX - r.left) / r.width - 0.5;
-        var py = (e.clientY - r.top) / r.height - 0.5;
-        card.style.transform = 'perspective(900px) rotateX(' + (-py * 5).toFixed(2) +
-          'deg) rotateY(' + (px * 6).toFixed(2) + 'deg) translateY(-6px)';
+        tRotX = -((e.clientY - r.top) / r.height - 0.5) * 6;
+        tRotY = ((e.clientX - r.left) / r.width - 0.5) * 8;
       });
-      on(card, 'mouseleave', function () { card.style.transform = ''; });
+      on(card, 'mouseleave', function () {
+        hovering = false;
+        tRotX = 0;
+        tRotY = 0;
+        card.style.transform = '';
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        rotX = 0; rotY = 0;
+        card.classList.add('is-settling');
+        setTimeout(function () { card.classList.remove('is-settling'); }, 640);
+      });
     });
   })();
 
