@@ -1311,3 +1311,47 @@
   transition: transform 0.45s var(--ease), box-shadow 0.55s var(--ease),
     border-color 0.4s ease, background 0.4s ease;
 }
+
+
+/* ============ FIX: левитация vs reveal-transition ============ */
+/* У [data-reveal] объявлен transition: ... transform ... + transition-delay: var(--d).
+   Левитация пишет трансформ каждый кадр — каждый кадр перезапускает переход
+   СНОВА с полной задержкой --d, и он вечно «ждёт»: карточки с --d > 0 стоят колом.
+   Решение: у артефактов трансформ убран из transition (лерп делает JS),
+   а появление — через animation с backwards (безопасно для inline-трансформа). */
+.js .artifact[data-reveal] {
+  transition:
+    opacity 0.85s var(--ease),
+    filter 0.85s var(--ease),
+    box-shadow 0.55s var(--ease),
+    border-color 0.4s ease;
+  transition-delay: var(--d), var(--d), 0ms, 0ms;
+}
+.js .artifact[data-reveal].is-visible {
+  animation: artifact-in 0.85s var(--ease) backwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes artifact-in {
+  from { transform: translateY(26px); }
+  to   { transform: none; }
+}
+
+/* Гайды/флагманы/обеты: их hover-transform тоже проходил через
+   чужой transition 0.85s с задержкой --d — отклик был ватным. */
+.js .guide-card[data-reveal],
+.js .flagship__card[data-reveal],
+.js .boon[data-reveal] {
+  transition:
+    opacity 0.85s var(--ease),
+    filter 0.85s var(--ease),
+    transform 0.45s var(--ease),
+    border-color 0.4s ease,
+    background 0.4s ease,
+    box-shadow 0.45s ease;
+  transition-delay: var(--d);
+}
+
+/* Ховер всегда отвечает мгновенно: без стаггер-задержек */
+.js [data-reveal]:hover {
+  transition-delay: 0ms;
+}
