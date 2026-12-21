@@ -121,27 +121,19 @@
 }
 .hero__eyebrow .sep { color: var(--gold-deep); }
 
+/* Size against the actual grid column, including when browser zoom changes the layout. */
+.hero__inner > :first-child { min-width: 0; container-type: inline-size; }
 .hero__title {
-  font-size: var(--fs-hero);
+  font-size: clamp(2rem, 5vw, 4.25rem);
+  font-size: clamp(2rem, 11cqi, 4.25rem);
   font-weight: 600;
-  line-height: 0.98;
-  margin: 24px 0 22px;
+  line-height: 1.08;
+  margin: 20px 0 18px;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
-.hero__title .line { display: block; }
-.hero__title .line--gold {
-  color: var(--gold-bright);
-}
-.hero__title .line--gold .ch {
-  background: var(--gold-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.hero__title em {
-  font-style: italic;
-  font-weight: 500;
-  color: var(--gold-bright);
-}
+.hero__accent { color: var(--gold-bright); }
 
 .hero__lead {
   max-width: 500px;
@@ -1358,3 +1350,7 @@
 .js [data-reveal]:hover {
   transition-delay: 0ms;
 }
+
+/* Keep decorative bleed inside the page without clipping text. */
+html:has(body.page-home) { overflow-x: clip; } .page-home > .section { overflow-x: clip; }
+@media (max-width: 640px) { .bundle__grid { grid-template-columns: minmax(0, 1fr); } .bundle__list { grid-template-columns: minmax(0, 1fr); } .bundle .badge { white-space: normal; } }
