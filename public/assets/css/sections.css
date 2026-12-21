@@ -1122,3 +1122,18 @@
   background: linear-gradient(90deg, var(--gold), transparent);
   box-shadow: 0 0 16px rgba(201, 162, 39, 0.5);
 }
+
+
+/* ---------- Живые орнаменты и цена ---------- */
+.ornament span {
+  background: linear-gradient(90deg, currentColor, var(--gold-bright), currentColor);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gold-shimmer 6s linear infinite;
+}
+.bundle__new {
+  background-size: 220% 100% !important;
+  animation: gold-shimmer 7s linear infinite;
+}

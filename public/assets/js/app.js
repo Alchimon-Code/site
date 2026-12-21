@@ -15,6 +15,132 @@
     return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
   }
 
+  /* ---------- Звуковая алхимия ---------- */
+  var soundFx = (function () {
+    var actx = null, master = null, bus = null;
+    var enabled = true;
+    try { enabled = localStorage.getItem('alchimon-fx') !== 'off'; } catch (e) { /* приватный режим */ }
+
+    function ensure() {
+      if (actx) {
+        if (actx.state === 'suspended') actx.resume();
+        return true;
+      }
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0.85;
+      bus = actx.createGain();
+      bus.gain.value = 1;
+      bus.connect(master);
+      master.connect(actx.destination);
+      return true;
+    }
+
+    function tone(freq, dur, type, gain, slideTo, delay) {
+      var t = actx.currentTime + (delay || 0);
+      var o = actx.createOscillator();
+      var g = actx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(bus);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+
+    function noise(dur, freq, gain, delay, sweepTo) {
+      var t = actx.currentTime + (delay || 0);
+      var len = Math.ceil(actx.sampleRate * dur);
+      var buf = actx.createBuffer(1, len, actx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = actx.createBufferSource();
+      src.buffer = buf;
+      var f = actx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 1.1;
+      f.frequency.setValueAtTime(freq, t);
+      if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+      var g = actx.createGain();
+      g.gain.setValueAtTime(gain, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f);
+      f.connect(g);
+      g.connect(bus);
+      src.start(t);
+    }
+
+    var voices = {
+      tick: function () {
+        var p = 860 + Math.random() * 260;
+        tone(p, 0.085, 'triangle', 0.05);
+        noise(0.045, 2600, 0.022);
+      },
+      seal: function () {
+        tone(155, 0.38, 'sine', 0.1, 68);
+        tone(655, 0.55, 'triangle', 0.045);
+        noise(0.32, 850, 0.028, 0, 300);
+      },
+      close: function () {
+        tone(310, 0.18, 'sine', 0.055, 175);
+        noise(0.12, 700, 0.02, 0, 350);
+      },
+      chime: function () {
+        tone(784, 1.05, 'sine', 0.05);
+        tone(988, 1.0, 'sine', 0.045, 0, 0.09);
+        tone(1319, 1.2, 'sine', 0.04, 0, 0.18);
+      },
+      whoosh: function () {
+        noise(0.55, 320, 0.045, 0, 1400);
+      }
+    };
+
+    function play(name) {
+      if (!enabled) return;
+      try {
+        if (!ensure()) return;
+        if (voices[name]) voices[name]();
+      } catch (e) { /* тишина вместо ошибки */ }
+    }
+
+    /* кнопка-переключатель */
+    var btn = document.createElement('button');
+    btn.className = 'fx-btn' + (enabled ? ' is-on' : '');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Звуки ритуала');
+    btn.innerHTML = '✦<span class="whisper-btn__label">звуки ритуала</span>';
+    document.body.appendChild(btn);
+    on(btn, 'click', function () {
+      enabled = !enabled;
+      try { localStorage.setItem('alchimon-fx', enabled ? 'on' : 'off'); } catch (e) { /* ok */ }
+      btn.classList.toggle('is-on', enabled);
+      if (enabled) play('chime');
+    });
+
+    /* делегирование: клики по интерфейсу */
+    on(document, 'click', function (e) {
+      var t = e.target.closest && e.target.closest('a, button');
+      if (!t || t === btn) return;
+      if (t.hasAttribute('data-order') || t.hasAttribute('data-folio')) {
+        play('seal');
+      } else if (t.hasAttribute('data-modal-close')) {
+        play('close');
+      } else if (t.matches('a[href^="#"]')) {
+        play('whoosh');
+      } else {
+        play('tick');
+      }
+    }, true);
+
+    return { play: play, get enabled() { return enabled; } };
+  })();
+
   /* ---------- Reveal при скролле (с многоуровневой страховкой) ---------- */
   (function reveal() {
     var els = qsa('[data-reveal]');
@@ -411,6 +537,7 @@
   /* ---------- Тосты ---------- */
   var toasts = qs('#toasts');
   function toast(title, text, type) {
+    soundFx.play(type === 'error' ? 'close' : 'chime');
     if (!toasts) return;
     var el = document.createElement('div');
     el.className = 'toast' + (type === 'error' ? ' toast--error' : '');
@@ -1135,6 +1262,59 @@
       'артефакт № 20 — «ПорядокПК»'
     ];
     el.textContent = picks[Math.floor(Math.random() * picks.length)];
+  })();
+
+  /* ---------- Скрэмбл рун в главах ---------- */
+  (function scramble() {
+    if (reduceMotion) return;
+    var glyphs = '✦◆❖✧✵☾⚗◇※§';
+    var targets = qsa('.section__label');
+    if (!targets.length || !('IntersectionObserver' in window)) return;
+    function run(el) {
+      if (el._scr) return;
+      el._scr = true;
+      var finalText = el.textContent;
+      var chars = finalText.split('');
+      var start = performance.now();
+      var dur = 750;
+      (function tick(now) {
+        var k = Math.min((now - start) / dur, 1);
+        var settled = Math.floor(k * chars.length);
+        var out = '';
+        for (var i = 0; i < chars.length; i++) {
+          if (i < settled || chars[i] === ' ' || chars[i] === '·') {
+            out += chars[i];
+          } else {
+            out += glyphs[Math.floor(Math.random() * glyphs.length)];
+          }
+        }
+        el.textContent = out;
+        if (k < 1) requestAnimationFrame(tick);
+        else el.textContent = finalText;
+      })(start);
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.6 });
+    targets.forEach(function (el) { io.observe(el); });
+  })();
+
+  /* ---------- Рябь прикосновений ---------- */
+  (function ripple() {
+    if (reduceMotion) return;
+    on(document, 'click', function (e) {
+      var t = e.target.closest && e.target.closest('a, button');
+      if (!t) return;
+      var r = document.createElement('span');
+      r.className = 'click-ripple';
+      r.setAttribute('aria-hidden', 'true');
+      r.style.left = e.clientX + 'px';
+      r.style.top = e.clientY + 'px';
+      document.body.appendChild(r);
+      setTimeout(function () { r.remove(); }, 780);
+    }, true);
   })();
 
 })();

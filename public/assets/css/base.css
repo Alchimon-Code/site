@@ -859,10 +859,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   border-radius: var(--r-xl);
   padding: clamp(24px, 4vw, 40px);
   transform: translateY(26px) scale(0.97);
-  transition: transform 0.45s var(--ease);
+  filter: blur(10px);
+  transition: transform 0.45s var(--ease), filter 0.45s var(--ease);
   box-shadow: var(--sh-night);
 }
-.modal.is-open .modal__card { transform: none; }
+.modal.is-open .modal__card {
+  box-shadow: var(--sh-night), 0 0 90px -18px rgba(201, 162, 39, 0.35);
+}
+.modal.is-open .modal__card { transform: none; filter: blur(0); }
 .modal__head {
   display: flex;
   align-items: flex-start;
@@ -1039,13 +1043,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 .js [data-reveal] {
   opacity: 0;
   transform: translateY(26px);
-  transition: opacity 0.85s var(--ease), transform 0.85s var(--ease);
+  filter: blur(10px);
+  transition: opacity 0.85s var(--ease), transform 0.85s var(--ease), filter 0.85s var(--ease);
   transition-delay: var(--d, 0ms);
 }
 .js [data-reveal='left'] { transform: translateX(-32px); }
 .js [data-reveal='right'] { transform: translateX(32px); }
 .js [data-reveal='scale'] { transform: scale(0.94); }
-.js [data-reveal].is-visible { opacity: 1; transform: none; }
+.js [data-reveal].is-visible { opacity: 1; transform: none; filter: blur(0); }
 
 .js .hero [data-hero],
 .js .page-hero [data-hero],
@@ -1057,7 +1062,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 }
 
 /* ---------- Ключевые кадры ---------- */
-@keyframes hero-in { to { opacity: 1; transform: none; } }
+@keyframes hero-in {
+  from { filter: blur(14px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
 @keyframes marquee { to { transform: translateX(-50%); } }
 @keyframes float-y {
   0%, 100% { transform: translateY(0); }
@@ -1066,7 +1074,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 @keyframes spin-slow { to { transform: rotate(360deg); } }
 @keyframes spin-rev { to { transform: rotate(-360deg); } }
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  from { opacity: 0; transform: translateY(18px) scale(0.96); filter: blur(6px); }
+  to { filter: blur(0); }
 }
 @keyframes toast-out {
   to { opacity: 0; transform: translateX(30px); }
@@ -1121,7 +1130,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   .js [data-reveal],
   .js .hero [data-hero],
   .js .page-hero [data-hero],
-  .js .nf [data-hero] { opacity: 1; transform: none; }
+  .js .nf [data-hero] { opacity: 1; transform: none; filter: none; }
 }
 
 
@@ -1584,3 +1593,58 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   .moon-widget { flex-direction: column; text-align: center; }
   .whisper-btn { width: 48px; height: 48px; left: 14px; bottom: 14px; }
 }
+
+
+/* ---------- Рябь прикосновений ---------- */
+.click-ripple {
+  position: fixed;
+  z-index: 2500;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(201, 162, 39, 0.75);
+  background: radial-gradient(closest-side, rgba(242, 217, 138, 0.5), transparent);
+  pointer-events: none;
+  animation: ripple-out 0.72s var(--ease) forwards;
+}
+@keyframes ripple-out {
+  from { transform: scale(0.6); opacity: 0.95; }
+  to { transform: scale(13); opacity: 0; }
+}
+
+/* ---------- Кнопка звуков ритуала ---------- */
+.fx-btn {
+  position: fixed;
+  left: 22px;
+  bottom: 90px;
+  z-index: 1400;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--line-dark-strong);
+  background: rgba(17, 13, 30, 0.9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--on-dark-mute);
+  font-size: 1.05rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.35s var(--ease);
+}
+.fx-btn:hover { transform: translateY(-2px) scale(1.05); border-color: var(--gold); color: var(--gold-bright); }
+.fx-btn.is-on {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  box-shadow: 0 0 22px rgba(201, 162, 39, 0.35);
+}
+@media (max-width: 640px) {
+  .fx-btn { width: 40px; height: 40px; left: 14px; bottom: 72px; }
+}
+
+/* ---------- Свечение раскрытого вопроса ---------- */
+@keyframes faq-glow {
+  from { box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.28), 0 18px 44px -24px rgba(140, 109, 31, 0.4); }
+}
+.faq__item.is-open { animation: faq-glow 1.2s var(--ease); }
