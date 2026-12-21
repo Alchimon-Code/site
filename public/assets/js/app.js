@@ -1125,47 +1125,79 @@
   })();
 
   /* ---------- Парение карточек ---------- */
+  /* Плавный взлёт, покачивание, 3D-наклон и мягкая посадка.
+     Ключевое правило: CSS НЕ должен иметь transition/transform на этих
+     карточках — иначе пошаговый JS-трансформ «смазывается» и дёргается. */
   (function levitate() {
-    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
-    qsa('.artifact').forEach(function (card) {
-      var raf = 0;
-      var tRotX = 0, tRotY = 0, rotX = 0, rotY = 0;
-      var hovering = false, t0 = 0, lift = -12;
+    var cards = qsa('.artifact');
 
-      function frame(now) {
-        rotX += (tRotX - rotX) * 0.11;
-        rotY += (tRotY - rotY) * 0.11;
-        var bob = hovering ? Math.sin((now - t0) / 950) * 2.4 : 0;
-        card.style.transform =
-          'perspective(950px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) +
-          'deg) translateY(' + (lift + bob).toFixed(2) + 'px)';
-        if (hovering || Math.abs(rotX) > 0.05 || Math.abs(rotY) > 0.05) {
-          raf = requestAnimationFrame(frame);
-        } else {
+    /* touch-экраны: импульс левитации по касанию */
+    if (!window.matchMedia('(pointer: fine)').matches) {
+      cards.forEach(function (card) {
+        on(card, 'touchstart', function () {
+          card.classList.remove('levitate-pulse');
+          void card.offsetWidth;
+          card.classList.add('levitate-pulse');
+          setTimeout(function () { card.classList.remove('levitate-pulse'); }, 780);
+        }, { passive: true });
+      });
+      return;
+    }
+    if (reduceMotion) return;
+
+    var LIFT = -16;   // высота зависания
+    var TILT = 7.5;   // наклон от края карточки
+    var BOB = 3.2;    // амплитуда покачивания
+    var DIP = -3.2;   // приседание при посадке
+
+    cards.forEach(function (card) {
+      var t = { rx: 0, ry: 0, lift: 0 };   // цели
+      var c = { rx: 0, ry: 0, lift: 0 };   // текущие значения (лерп)
+      var hover = false, bobT = Math.random() * 6.28, raf = 0;
+
+      function frame() {
+        bobT += 0.029;                     // покачивание ~2.2 с на цикл
+        var k = hover ? 0.15 : 0.11;
+        c.rx += (t.rx - c.rx) * k;
+        c.ry += (t.ry - c.ry) * k;
+        c.lift += (t.lift - c.lift) * k;
+        var bob = hover ? Math.sin(bobT) * BOB : 0;
+        var y = c.lift + bob;
+        if (!hover && Math.abs(c.rx) + Math.abs(c.ry) + Math.abs(y) < 0.08) {
+          card.style.transform = '';       // чистый сброс после посадки
+          card.style.willChange = 'auto';
           raf = 0;
+          return;
         }
+        card.style.transform =
+          'perspective(950px) rotateX(' + c.rx.toFixed(2) + 'deg) rotateY(' + c.ry.toFixed(2) +
+          'deg) translateY(' + y.toFixed(2) + 'px)';
+        raf = requestAnimationFrame(frame);
+      }
+
+      function begin() {
+        if (!raf) raf = requestAnimationFrame(frame);
+        card.style.willChange = 'transform';
       }
 
       on(card, 'mouseenter', function () {
-        hovering = true;
-        t0 = performance.now();
-        card.classList.remove('is-settling');
-        if (!raf) raf = requestAnimationFrame(frame);
+        hover = true;
+        t.lift = LIFT;
+        begin();
       });
       on(card, 'mousemove', function (e) {
-        var r = card.getBoundingClientRect();
-        tRotX = -((e.clientY - r.top) / r.height - 0.5) * 6;
-        tRotY = ((e.clientX - r.left) / r.width - 0.5) * 8;
+        var r = card.getBoundingClientRect();  // свежий rect — не «липнет» после скролла
+        var nx = Math.max(-0.55, Math.min(0.55, (e.clientX - r.left) / r.width - 0.5));
+        var ny = Math.max(-0.55, Math.min(0.55, (e.clientY - r.top) / r.height - 0.5));
+        t.ry = nx * TILT * 2;
+        t.rx = -ny * TILT * 2;
       });
       on(card, 'mouseleave', function () {
-        hovering = false;
-        tRotX = 0;
-        tRotY = 0;
-        card.style.transform = '';
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        rotX = 0; rotY = 0;
-        card.classList.add('is-settling');
-        setTimeout(function () { card.classList.remove('is-settling'); }, 640);
+        hover = false;
+        t.rx = 0; t.ry = 0;
+        t.lift = DIP;                        // присесть...
+        setTimeout(function () { if (!hover) t.lift = 0; }, 150);  // ...и всплыть к покою
+        begin();
       });
     });
   })();

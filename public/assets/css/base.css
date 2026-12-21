@@ -1347,9 +1347,30 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   overflow: hidden;
 }
 .guide-card:hover {
-  transform: translateY(-6px);
+  transform: translateY(-9px) scale(1.012);
   border-color: var(--line-dark-strong);
   background: rgba(201, 162, 39, 0.09);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35);
+}
+.guide-card::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10%;
+  bottom: -10px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(20, 12, 6, 0.32), transparent);
+  filter: blur(6px);
+  transform: scaleX(0.5) scaleY(0.3);
+  opacity: 0;
+  transition: all 0.45s var(--ease);
+  z-index: -1;
+  pointer-events: none;
+}
+.guide-card:hover::after {
+  bottom: -20px;
+  transform: scaleX(1) scaleY(1);
+  opacity: 1;
 }
 .guide-card__glyph {
   font-size: 1.5rem;
