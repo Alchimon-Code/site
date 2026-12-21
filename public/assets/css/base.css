@@ -585,12 +585,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   text-transform: uppercase;
   color: var(--on-dark);
 }
-.brand__name em {
-  font-style: italic;
-  color: var(--gold-bright);
-  text-transform: none;
-  letter-spacing: 0.02em;
-}
 
 .nav {
   display: flex;
