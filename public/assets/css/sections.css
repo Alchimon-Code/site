@@ -22,7 +22,7 @@
   height: 56vw;
   top: -18%;
   left: -12%;
-  background: radial-gradient(closest-side, rgba(109, 75, 176, 0.4), transparent 70%);
+  background: radial-gradient(closest-side, rgba(122, 84, 46, 0.36), transparent 70%);
   animation: fog-drift-1 26s var(--ease-io) infinite;
 }
 .fog__blob--b {
@@ -42,7 +42,7 @@
   animation: fog-drift-1 38s var(--ease-io) infinite reverse;
 }
 .fog--light .fog__blob--a { background: radial-gradient(closest-side, rgba(201, 162, 39, 0.16), transparent 70%); }
-.fog--light .fog__blob--b { background: radial-gradient(closest-side, rgba(109, 75, 176, 0.1), transparent 70%); }
+.fog--light .fog__blob--b { background: radial-gradient(closest-side, rgba(122, 84, 46, 0.12), transparent 70%); }
 .fog--light .fog__blob--c { background: radial-gradient(closest-side, rgba(255, 154, 77, 0.08), transparent 70%); }
 
 /* Парящие искры (canvas) */
@@ -182,7 +182,7 @@
   width: min(100%, 560px);
   border-radius: 22px;
   padding: 14px;
-  background: linear-gradient(160deg, rgba(201, 162, 39, 0.32), rgba(201, 162, 39, 0.08) 40%, rgba(109, 75, 176, 0.22));
+  background: linear-gradient(160deg, rgba(201, 162, 39, 0.32), rgba(201, 162, 39, 0.08) 40%, rgba(122, 84, 46, 0.2));
   box-shadow: var(--sh-night), var(--glow-gold);
   animation: float-y 9s var(--ease-io) infinite;
 }
@@ -646,7 +646,7 @@
   overflow: hidden;
   background:
     radial-gradient(80% 120% at 85% 15%, rgba(201, 162, 39, 0.2), transparent 60%),
-    radial-gradient(70% 100% at 10% 90%, rgba(109, 75, 176, 0.24), transparent 60%),
+    radial-gradient(70% 100% at 10% 90%, rgba(122, 84, 46, 0.22), transparent 60%),
     var(--night-2);
   border: 1px solid var(--line-dark-strong);
   color: var(--on-dark);
@@ -1187,7 +1187,7 @@
 /* Живое золото: волна по буквам заголовка */
 .hero__title .line--gold .ch {
   background-size: 220% 100%;
-  animation: ch-in 0.75s var(--ease) forwards, gold-shimmer 7s linear 1.1s infinite;
+  animation: ch-in 0.75s var(--ease) forwards;
 }
 
 /* Полосы света на разделителях секций */
@@ -1211,11 +1211,11 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: gold-shimmer 6s linear infinite;
+  opacity: 1;
 }
 .bundle__new {
   background-size: 220% 100% !important;
-  animation: gold-shimmer 7s linear infinite;
+  opacity: 1;
 }
 
 

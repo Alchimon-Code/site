@@ -25,8 +25,8 @@
   /* Тёплый свет свечи и мистический холод */
   --ember: #ff9a4d;
   --ember-deep: #d97a2b;
-  --violet: #6d4bb0;
-  --violet-soft: rgba(109, 75, 176, 0.35);
+  --violet: #8a5a2e;
+  --violet-soft: rgba(138, 90, 46, 0.3);
   --sage: #7fae86;
 
   /* Текст */
@@ -664,7 +664,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   inset: 0;
   z-index: 999;
   background:
-    radial-gradient(70% 55% at 80% 12%, rgba(109, 75, 176, 0.22), transparent 65%),
+    radial-gradient(70% 55% at 80% 12%, rgba(122, 78, 38, 0.2), transparent 65%),
     var(--night);
   display: flex;
   flex-direction: column;
@@ -1186,8 +1186,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 .grimoire__inner img.is-fading.is-loaded { opacity: 1; }
 
 /* ---------- Дыхание свечи ---------- */
-.hero__eyebrow .sep { animation: flicker 4.2s ease-in-out infinite; }
-.section__label::before { animation: flicker 6s ease-in-out infinite; }
+.hero__eyebrow .sep { opacity: 0.8; }
+.section__label::before { opacity: 0.85; }
 
 /* ---------- Печать у курсора ---------- */
 .cursor-glow::after {
@@ -1216,12 +1216,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   background: radial-gradient(circle at 40% 36%,
     rgba(242, 217, 138, 0.34),
     rgba(201, 162, 39, 0.15) 42%,
-    rgba(109, 75, 176, 0.1) 62%,
+    rgba(122, 78, 38, 0.12) 62%,
     transparent 72%);
   filter: blur(2px);
   pointer-events: none;
   z-index: 1;
-  animation: flicker 9s ease-in-out infinite;
 }
 
 /* ---------- Мягкий блик — только на крупных призывах ---------- */
@@ -1375,6 +1374,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 .guide-card__glyph {
   font-size: 1.5rem;
   color: var(--gold-bright);
+}
+.guide-card__glyph svg {
+  display: block;
+  width: 26px;
+  height: 26px;
 }
 .guide-card h3 {
   font-size: 1.18rem;

@@ -839,19 +839,19 @@
   /* ---------- Парящие руны в тумане ---------- */
   (function runes() {
     if (reduceMotion) return;
-    var glyphs = ['✦', '◆', '❖', '☾', '⚗', '✧', '✵'];
+    var glyphs = ['✦', '✧', '·', '✵'];
     qsa('.fog').forEach(function (fog) {
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 4; i++) {
         var r = document.createElement('span');
         r.className = 'rune';
         r.setAttribute('aria-hidden', 'true');
         r.textContent = glyphs[i % glyphs.length];
         r.style.left = (5 + Math.random() * 90).toFixed(1) + '%';
         r.style.top = (6 + Math.random() * 88).toFixed(1) + '%';
-        r.style.fontSize = (13 + Math.random() * 22).toFixed(0) + 'px';
+        r.style.fontSize = (10 + Math.random() * 9).toFixed(0) + 'px';
         r.style.animationDuration = (7 + Math.random() * 8).toFixed(1) + 's';
         r.style.animationDelay = (-Math.random() * 9).toFixed(1) + 's';
-        var o = (0.16 + Math.random() * 0.34).toFixed(2);
+        var o = (0.07 + Math.random() * 0.11).toFixed(2);
         r.style.setProperty('--o', o);
         r.style.opacity = o;
         fog.appendChild(r);
@@ -899,14 +899,14 @@
     var phase = ((days / SYN) % 1 + 1) % 1;
     var illum = (1 - Math.cos(2 * Math.PI * phase)) / 2;
     var data = [
-      ['Новолуние', 'Тьма замыкает круг — время чертить новые расчёты'],
-      ['Растущий серп', 'Свет прибывает — начатое укрепится'],
-      ['Первая четверть', 'Полдороги пройдено — держите точность'],
-      ['Растущая луна', 'Сила растёт — завершайте сложные системы'],
-      ['Полнолуние', 'Полный свет — проверьте результаты дважды'],
-      ['Убывающая луна', 'Свет убывает — время документации'],
-      ['Последняя четверть', 'Освободите чертежи от лишнего'],
-      ['Убывающий серп', 'Тишина перед новолунием — архивируйте знания']
+      ['Новолуние', 'Начало синодического месяца'],
+      ['Растущий серп', 'Освещённость прибывает'],
+      ['Первая четверть', 'Половина лунного цикла'],
+      ['Растущая луна', 'Освещённость растёт'],
+      ['Полнолуние', 'Максимум освещённости'],
+      ['Убывающая луна', 'Освещённость убывает'],
+      ['Последняя четверть', 'Половина цикла пройдена'],
+      ['Убывающий серп', 'Цикл близится к завершению']
     ];
     var idx = Math.floor(phase * 8 + 0.5) % 8;
     titleEl.textContent = data[idx][0] + ' · ' + Math.round(illum * 100) + '%';
@@ -1208,7 +1208,7 @@
     btn.className = 'whisper-btn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Шёпот мастерской — атмосферный звук');
-    btn.innerHTML = '\u{1F56F}<span class="whisper-btn__label">шёпот мастерской</span>';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3.5c1.1 1.5 1.8 2.4 1.8 3.4a1.8 1.8 0 1 1-3.6 0c0-1 .7-1.9 1.8-3.4z"/><rect x="8.5" y="10.5" width="7" height="10" rx="1.2"/><path d="M12 10.5V9"/></svg><span class="whisper-btn__label">шёпот мастерской</span>';
     document.body.appendChild(btn);
 
     var actx = null, master = null, isOn = false;
