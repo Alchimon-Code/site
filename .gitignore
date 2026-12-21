@@ -1,0 +1,16 @@
+# Зависимости и кэши
+node_modules/
+.npm/
+.cache/
+
+# Рабочие данные (содержат контакты и заказы — не коммитим)
+data/db.json
+data/*.tmp
+
+# Системный мусор
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+.env
+.env.*

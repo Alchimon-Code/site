@@ -1,0 +1,19 @@
+{
+  "name": "nexora",
+  "version": "4.2.0",
+  "description": "NEXORA — сайт продажи ПО для продуктовых команд: статический фронтенд + API (заказы, лицензии, формы) на чистом Node.js без зависимостей.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node build.js && node server.js",
+    "dev": "node build.js && node server.js",
+    "fonts": "node scripts/fetch-fonts.js",
+    "test": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true,
+  "license": "MIT"
+}

@@ -1,0 +1,79 @@
+<div class="modal" data-order-modal role="dialog" aria-modal="true" aria-label="Оформление заказа">
+  <div class="modal__card">
+    <div class="modal__head">
+      <div>
+        <div class="u-mono t-mute">Оформление заказа</div>
+        <h2 class="t-h3" data-modal-plan-name style="margin-top:8px">Тариф Team</h2>
+      </div>
+      <button class="modal__close" data-modal-close aria-label="Закрыть">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="modal__plan">
+      <div>
+        <div class="modal__plan-name">Nexora</div>
+        <div class="form-note">14 дней бесплатно, без карты</div>
+      </div>
+      <div class="modal__plan-price" data-modal-plan-price>4 900 ₽/мес</div>
+    </div>
+
+    <form data-order-form novalidate>
+      <div class="seg" role="group" aria-label="Период оплаты">
+        <button type="button" class="seg__btn is-active" data-seg="monthly">Помесячно</button>
+        <button type="button" class="seg__btn" data-seg="yearly">За год<span class="seg__save">−20%</span></button>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="order-seats">Мест</label>
+          <input class="input" id="order-seats" type="number" min="1" max="60" value="1" data-modal-seats>
+        </div>
+        <div class="field">
+          <label class="field__label" for="order-promo">Промокод</label>
+          <input class="input" id="order-promo" type="text" placeholder="WELCOME15" data-modal-promo>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label class="field__label" for="order-email">Рабочая почта</label>
+        <input class="input" id="order-email" type="email" placeholder="you@company.ru" data-modal-email required>
+        <div class="field__error">Укажите корректный адрес почты</div>
+      </div>
+
+      <div class="order-total">
+        <div>
+          <div class="field__label">К оплате</div>
+          <div class="form-note" data-modal-total-note>помесячная оплата</div>
+        </div>
+        <div class="order-total__value"><span data-modal-total>0</span>&nbsp;₽<small>/мес</small></div>
+      </div>
+
+      <label class="check" style="margin-bottom:18px">
+        <input type="checkbox" data-modal-agree checked>
+        <span>Соглашаюсь с условиями <a href="/pricing.html#faq">лицензионного договора</a> и политикой обработки данных.</span>
+      </label>
+
+      <button class="btn btn--primary btn--block btn--lg" type="submit" data-magnetic>Оформить заказ</button>
+      <p class="form-note u-center" style="margin-top:12px">Оплата картой, СБП или по счёту для юрлиц. Чек и закрывающие документы — автоматически.</p>
+    </form>
+
+    <div class="modal__success" data-order-success>
+      <div class="modal__success-icon">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M8 16.5 13.5 22 24 10.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h3 class="t-h3">Лицензия оформлена</h3>
+      <p class="t-soft" style="margin:10px 0 0">Ключ активации продублирован на вашу почту. Данные заказа:</p>
+      <p class="form-note" data-order-meta style="margin-top:6px"></p>
+      <div class="license-key">
+        <code data-license-key>NX-XXXXX-XXXXX-XXXXX</code>
+        <button class="copy-btn" type="button" data-copy="[data-license-key]">Копировать</button>
+      </div>
+      <button class="btn btn--dark btn--block" type="button" data-modal-close>Готово</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/app.js" defer></script>
+</body>
+</html>
