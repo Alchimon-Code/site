@@ -1,7 +1,7 @@
 {
-  "name": "nexora",
+  "name": "alchimon-storefront",
   "version": "4.2.0",
-  "description": "NEXORA — сайт продажи ПО для продуктовых команд: статический фронтенд + API (заказы, лицензии, формы) на чистом Node.js без зависимостей.",
+  "description": "Витрина инженерных программ ALCHIMON для Windows.",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {

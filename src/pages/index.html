@@ -192,7 +192,7 @@
       <p class="t-lead t-soft">
         Каждая программа — законченный расчёт: нормы внутри, документы на выходе,
         работа без интернета. Найдите свой по имени, норме или направлению.
-        Сейчас в выборке: <strong id="catalog-count">20</strong>.
+        Сейчас в выборке: <strong id="catalog-count" aria-live="polite">20</strong>.
       </p>
     </header>
 
@@ -695,7 +695,8 @@
     </div>
 
     <div class="catalog-empty" id="catalog-empty">
-      Ничего не найдено. Попробуйте другой запрос.
+      Ничего не найдено. Попробуйте другой запрос или направление.<br>
+      <button class="btn btn--ghost btn--sm" type="button" id="catalog-reset">Сбросить поиск и фильтры</button>
     </div>
   </div>
 </section>
@@ -1400,7 +1401,7 @@
       </button>
     </div>
 
-    <form id="order-form" novalidate>
+    <div id="order-form">
       <div class="modal__plan">
         <div>
           <div class="modal__plan-name">Тариф</div>
@@ -1415,55 +1416,8 @@
         <button class="seg__btn is-active" type="button" data-term="perp">Бессрочно</button>
       </div>
 
-      <div class="form-row">
-        <div class="field">
-          <label class="field__label" for="order-email">Email для чека</label>
-          <input class="input" id="order-email" type="email" placeholder="you@company.ru" autocomplete="email">
-          <div class="field__error">Укажите корректный email</div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="order-hwid">Код из программы (HWID)</label>
-          <input class="input" id="order-hwid" type="text" placeholder="Например: 73F2A19C4B05" autocomplete="off">
-          <div class="field__error">Проверьте код</div>
-        </div>
-      </div>
-
-      <div class="field" style="margin-top:14px">
-        <label class="field__label" for="order-promo">Промокод (при наличии)</label>
-        <input class="input" id="order-promo" type="text" placeholder="Необязательно" autocomplete="off">
-      </div>
-
-      <div class="order-total">
-        <span class="t-soft">К оплате</span>
-        <div class="order-total__value" id="order-total">—</div>
-      </div>
-
-      <label class="check">
-        <input type="checkbox" id="order-terms">
-        <span>Соглашаюсь с <a href="https://alchimonstore.ru/legal" target="_blank" rel="noopener">офертой</a> и обработкой персональных данных</span>
-      </label>
-
-      <button class="btn btn--dark btn--lg btn--block" type="submit" style="margin-top:18px">Получить ключ</button>
-
-      <p class="form-note" style="margin-top:12px">
-        Оплата через ЮKassa: МИР · Visa · Mastercard · СБП · SberPay · T-Pay · ЮMoney.
-        Ключ сразу после оплаты. Чек — по 54-ФЗ.
-      </p>
-    </form>
-
-    <div class="modal__success" id="order-success" style="display:none">
-      <div class="modal__success-icon">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-      </div>
-      <h3 class="t-h3">Ключ активации выдан</h3>
-      <p class="t-soft" style="margin-top:10px">
-        Вставьте его в «Справка → Лицензия» и перезапустите программу. Чек отправлен на вашу почту.
-      </p>
-      <div class="license-key">
-        <code id="order-key">ALCH-XXXX-XXXX-XXXX</code>
-        <button class="copy-btn" id="order-copy" type="button">Копировать</button>
-      </div>
-      <button class="btn btn--ghost btn--block" type="button" data-modal-close>Закрыть</button>
+      <p class="form-note">На витрине можно сравнить тарифы. Для покупки откройте магазин и выберите тариф там. Здесь оплата не проводится.</p>
+      <a class="btn btn--gold btn--lg btn--block" id="order-shop" href="https://alchimonstore.ru/">Перейти в магазин</a>
     </div>
   </div>
 </div>

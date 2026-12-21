@@ -234,6 +234,14 @@
       mobileNav.classList.toggle('is-open', open);
       document.body.style.overflow = open ? 'hidden' : '';
     });
+    on(document, 'keydown', function (e) {
+      if (e.key === 'Escape' && mobileNav && mobileNav.classList.contains('is-open')) {
+        closeMenu(); burger.focus();
+      }
+    });
+    on(window, 'resize', function () {
+      if (mobileNav && mobileNav.classList.contains('is-open') && window.innerWidth > 920) closeMenu();
+    });
     qsa('.mobile-nav a').forEach(function (a) { on(a, 'click', closeMenu); });
 
     /* Плавный скролл с учётом фиксированной шапки */
@@ -389,19 +397,28 @@
     var empty = qs('#catalog-empty');
     var counter = qs('#catalog-count');
     var activeCat = 'all';
+    function normalize(value) { return value.toLowerCase().replace(/ё/g, 'е').replace(/[‐‑–—]/g, '-').trim(); }
+    on(qs('#catalog-reset'), 'click', function () {
+      if (input) input.value = '';
+      var all = qs('[data-filter="all"]');
+      if (all) all.click();
+      if (input) input.focus();
+    });
 
     function apply() {
-      var q = (input && input.value || '').trim().toLowerCase();
+      var words = normalize(input && input.value || '').split(/\s+/).filter(Boolean);
       var visible = 0;
       cards.forEach(function (card) {
         var cat = card.getAttribute('data-cat') || '';
         var hay = card.getAttribute('data-search') || '';
         var okCat = activeCat === 'all' || cat === activeCat;
-        var okQ = !q || hay.indexOf(q) !== -1;
+        var terms = normalize(hay + ' ' + card.textContent + ' ' + (qs('[data-folio]', card) || card).getAttribute('data-folio'));
+        var okQ = words.every(function (word) { return terms.includes(word); });
         var show = okCat && okQ;
         card.style.display = show ? '' : 'none';
         if (show) visible++;
       });
+      chips.forEach(function (chip) { chip.setAttribute('aria-pressed', String(chip.getAttribute('data-filter') === activeCat)); });
       if (empty) empty.classList.toggle('is-visible', visible === 0);
       if (counter) counter.textContent = String(visible);
     }
@@ -553,45 +570,15 @@
     }, 5200);
   }
 
-  /* ---------- Демо-режим API (как на Pages без бекенда) ---------- */
-  function postJSON(url, body) {
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (r) {
-      if (r.status === 404) {
-        var err = new Error('demo');
-        err.demo = true;
-        throw err;
-      }
-      return r.json().then(function (data) {
-        if (!r.ok) { var e = new Error(data.error || 'Ошибка'); e.data = data; throw e; }
-        return data;
-      });
-    });
-  }
-
-  function demoKey() {
-    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    function chunk() {
-      var s = '';
-      for (var i = 0; i < 4; i++) s += alphabet[Math.floor(Math.random() * alphabet.length)];
-      return s;
-    }
-    return 'ALCH-' + chunk() + '-' + chunk() + '-' + chunk();
-  }
-
   /* ---------- Модалка заказа ---------- */
   (function orderModal() {
     var modal = qs('#order-modal');
     if (!modal) return;
     var nameEl = qs('#order-name', modal);
     var priceEl = qs('#order-price', modal);
-    var totalEl = qs('#order-total', modal);
+    var opener;
+    var shop = qs('#order-shop', modal);
     var form = qs('#order-form', modal);
-    var success = qs('#order-success', modal);
-    var keyEl = qs('#order-key', modal);
     var seg = qsa('.seg__btn', modal);
     var current = { id: '', name: '', term: 'perp', prices: { d30: 0, y1: 0, perp: 0 } };
 
@@ -599,7 +586,7 @@
       var p = current.prices[current.term] || 0;
       var labels = { d30: '30 дней', y1: '1 год', perp: 'бессрочно' };
       if (priceEl) priceEl.textContent = fmtMoney(p) + ' · ' + labels[current.term];
-      if (totalEl) totalEl.innerHTML = fmtMoney(p) + '<small>' + labels[current.term] + '</small>';
+      seg.forEach(function (b) { b.setAttribute('aria-pressed', String(current.term === b.dataset.term)); });
     }
 
     function open(data) {
@@ -607,23 +594,29 @@
       current.name = data.name;
       current.prices = { d30: +data.p30 || 0, y1: +data.pyear || 0, perp: +data.perp || 0 };
       current.term = data.term && current.prices[data.term] ? data.term : 'perp';
+      var product = qsa('.artifact [data-folio]').find(function (x) { return x.dataset.folio === data.id; });
+      shop.href = (product && product.dataset.page) || 'https://alchimonstore.ru/';
       if (nameEl) nameEl.textContent = data.name;
       seg.forEach(function (b) {
+        b.disabled = !(current.prices[b.dataset.term] > 0);
         b.classList.toggle('is-active', b.getAttribute('data-term') === current.term);
       });
       if (form) form.style.display = '';
-      if (success) success.style.display = 'none';
+
       updatePrice();
       modal.classList.add('is-open');
+      qs('[data-modal-close]', modal).focus();
       document.body.style.overflow = 'hidden';
     }
     function close() {
       modal.classList.remove('is-open');
+      if (opener) opener.focus();
       document.body.style.overflow = '';
     }
 
     qsa('[data-order]').forEach(function (btn) {
-      on(btn, 'click', function () {
+      on(btn, 'click', function (e) {
+        e.preventDefault(); opener = btn;
         open({
           id: btn.getAttribute('data-order'),
           name: btn.getAttribute('data-name') || 'Продукт',
@@ -650,100 +643,6 @@
       if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
     });
 
-    /* Копирование ключа */
-    var copyBtn = qs('#order-copy', modal);
-    on(copyBtn, 'click', function () {
-      if (!keyEl) return;
-      var text = keyEl.textContent.trim();
-      function done() { toast('Скопировано', 'Ключ активации в буфере обмена.'); }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { toast('Копирование', text); });
-      } else {
-        toast('Ключ', text);
-      }
-    });
-
-    function showSuccess(key) {
-      if (keyEl) keyEl.textContent = key;
-      if (form) form.style.display = 'none';
-      if (success) success.style.display = '';
-    }
-
-    if (form) {
-      on(form, 'submit', function (e) {
-        e.preventDefault();
-        var email = qs('#order-email', form);
-        var hwid = qs('#order-hwid', form);
-        var terms = qs('#order-terms', form);
-        var ok = true;
-
-        [email, hwid].forEach(function (f) {
-          var wrap = f && f.closest('.field');
-          if (wrap) wrap.classList.remove('is-error');
-        });
-
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-          ok = false;
-          var wrap = email && email.closest('.field');
-          if (wrap) wrap.classList.add('is-error');
-        }
-        if (!terms || !terms.checked) {
-          ok = false;
-          toast('Нужно согласие', 'Примите условия оферты и согласие на обработку данных.', 'error');
-        }
-        if (!ok) return;
-
-        var payload = {
-          productId: current.id,
-          term: current.term,
-          hwid: hwid ? hwid.value.trim() : '',
-          email: email.value.trim()
-        };
-
-        var btn = qs('button[type="submit"]', form);
-        if (btn) { btn.disabled = true; btn.textContent = 'Совершается ритуал…'; }
-
-        postJSON('/api/order', payload).then(function (data) {
-          if (btn) { btn.disabled = false; btn.textContent = 'Получить ключ'; }
-          showSuccess(data.activationKey || data.licenseKey || demoKey());
-          toast('Ключ у вас', 'Активационный ключ выдан. Чек придёт на почту.');
-        }).catch(function (err) {
-          if (btn) { btn.disabled = false; btn.textContent = 'Получить ключ'; }
-          if (err && err.demo) {
-            showSuccess(demoKey());
-            toast('Демо-режим', 'Бекенд не подключён — ключ сгенерирован локально для демонстрации.');
-          } else {
-            toast('Не удалось выдать ключ', (err && err.message) || 'Попробуйте позже.', 'error');
-          }
-        });
-      });
-    }
-  })();
-
-  /* ---------- Подписка в подвале ---------- */
-  (function newsletter() {
-    var form = qs('#newsletter-form');
-    if (!form) return;
-    on(form, 'submit', function (e) {
-      e.preventDefault();
-      var input = qs('input[type="email"]', form);
-      var email = input ? input.value.trim() : '';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        toast('Проверьте почту', 'Похоже, адрес указан с ошибкой.', 'error');
-        return;
-      }
-      postJSON('/api/subscribe', { email: email }).then(function () {
-        toast('Готово', 'Вы подписаны на вести мастерской.');
-        if (input) input.value = '';
-      }).catch(function (err) {
-        if (err && err.demo) {
-          toast('Готово', 'Вы подписаны (демо-режим).');
-          if (input) input.value = '';
-        } else {
-          toast('Не вышло', (err && err.message) || 'Попробуйте позже.', 'error');
-        }
-      });
-    });
   })();
 
   /* ---------- Фитиль прогресса ---------- */

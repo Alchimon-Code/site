@@ -26,6 +26,8 @@ jobs:
 
       - name: Сборка страниц
         run: node build.js
+        env:
+          SITE_BASE_PATH: /site/
 
       - name: Смоук-тесты (страницы + API + тарифы)
         run: node scripts/smoke-test.js

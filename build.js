@@ -58,6 +58,14 @@ function build() {
     // (GitHub Pages: https://user.github.io/site/), и в корне сервера.
     html = html.replace(/(href|src|action)="\//g, '$1="');
 
+    if (file === '404.html') {
+      // A server-side 404 keeps the requested (possibly nested) URL.
+      const base = process.env.SITE_BASE_PATH || '/';
+      if (!/^\/(?:[A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error('Invalid SITE_BASE_PATH');
+      html = html.replace('<head>', '<head>\n<base href="' + base + '">')
+        .replace(/href="#([a-z][\w-]*)"/g, 'href="index.html#$1"');
+    }
+
     const unresolved = html.match(/\{\{[^}]+\}\}/g);
     if (unresolved) {
       throw new Error(`Неразрешённые плейсхолдеры в ${file}: ${unresolved.join(', ')}`);
