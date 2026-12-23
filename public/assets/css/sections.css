@@ -387,8 +387,8 @@
 .artifact:hover {
   border-color: rgba(140, 109, 31, 0.55);
   box-shadow:
-    0 44px 90px -34px rgba(43, 34, 19, 0.45),
-    0 20px 54px -22px rgba(201, 162, 39, 0.32);
+    0 44px 90px -34px rgba(0, 0, 0, 0.6),
+    0 20px 54px -22px rgba(201, 162, 39, 0.34);
 }
 /* тень-«воздух» под оторвавшейся карточкой */
 .artifact::after {
@@ -399,7 +399,7 @@
   bottom: -12px;
   height: 32px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(43, 34, 19, 0.38), transparent);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
   filter: blur(6px);
   transform: scaleX(0.5) scaleY(0.3);
   opacity: 0;
@@ -742,7 +742,7 @@
 .ritual-step code {
   font-family: var(--font-mono);
   font-size: 0.82em;
-  background: rgba(43, 34, 19, 0.08);
+  background: rgba(236, 228, 210, 0.06);
   padding: 2px 8px;
   border-radius: 6px;
 }
@@ -1354,3 +1354,152 @@
 /* Keep decorative bleed inside the page without clipping text. */
 html:has(body.page-home) { overflow-x: clip; } .page-home > .section { overflow-x: clip; }
 @media (max-width: 640px) { .bundle__grid { grid-template-columns: minmax(0, 1fr); } .bundle__list { grid-template-columns: minmax(0, 1fr); } .bundle .badge { white-space: normal; } }
+
+
+/* ═════════════════ СЛОЙ 2026 · современный язык ═════════════════ */
+/* Тёмная кинематографичная сцена, крупная типографика, стекло и глубина. */
+
+/* ── Типографика: плотный гротеск + золотая курсивная серифа как акцент ── */
+.t-h1, .t-h2, .t-h3, .t-h4 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.032em;
+  line-height: 1.03;
+}
+.t-h1 { line-height: 0.99; }
+.t-h1 em, .t-h2 em, .t-h3 em {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+.hero__title {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  line-height: 0.97;
+}
+.hero__title .line--gold {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* ── Заголовки секций: влево, крупно, без орнаментов ── */
+.section__head,
+.section__head--center { text-align: left; justify-items: start; margin-inline: 0; }
+.section__head p { margin-inline: 0; }
+.ornament { display: none; }
+.section__label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.section__label::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  opacity: 0.65;
+}
+
+/* ── Шапка: стекло ── */
+.header {
+  background: rgba(11, 9, 13, 0.55);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  border-bottom: 1px solid rgba(236, 228, 210, 0.07);
+}
+.header.is-scrolled {
+  background: rgba(11, 9, 13, 0.86);
+  border-bottom-color: rgba(236, 228, 210, 0.1);
+}
+
+/* ── Кнопки: пилюли с внутренним бликом ── */
+.btn { border-radius: var(--r-pill); }
+.btn--gold {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 12px 32px -12px rgba(201, 162, 39, 0.5);
+}
+.btn--gold:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 18px 46px -12px rgba(201, 162, 39, 0.62), var(--glow-gold);
+}
+.btn--dark {
+  background: rgba(236, 228, 210, 0.07);
+  color: var(--text-ink);
+  border: 1px solid var(--line-strong);
+}
+.btn--dark:hover { background: rgba(236, 228, 210, 0.13); }
+
+/* ── Карточки: тёмное стекло, тонкие волосяные линии ── */
+.artifact, .guide-card, .flagship__card, .boon, .price-card, .faq__item, .float-card {
+  border-radius: var(--r-xl);
+}
+.artifact {
+  background: linear-gradient(180deg, rgba(236, 228, 210, 0.035), transparent 42%), var(--parchment-2);
+  border-color: rgba(236, 228, 210, 0.09);
+}
+.artifact:hover {
+  border-color: rgba(201, 162, 39, 0.38);
+  box-shadow: 0 40px 84px -32px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(201, 162, 39, 0.16), var(--glow-gold);
+}
+.guide-card:hover { border-color: rgba(201, 162, 39, 0.32); }
+
+/* ── Герой: чистая надпись вместо таблетки, стеклянные карточки ── */
+.hero__eyebrow {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.float-card {
+  background: rgba(18, 14, 24, 0.55);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(236, 228, 210, 0.13);
+  border-radius: 18px;
+}
+
+/* ── Контролы каталога ── */
+.search {
+  background: rgba(236, 228, 210, 0.045);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+}
+.search:focus-within { border-color: var(--line-dark-strong); background: rgba(236, 228, 210, 0.07); }
+.search input { color: var(--text-ink); background: none; }
+.chip {
+  background: rgba(236, 228, 210, 0.035);
+  border: 1px solid var(--line);
+  color: var(--on-dark-soft);
+  border-radius: var(--r-pill);
+}
+.chip.is-active {
+  background: var(--gold-grad);
+  border-color: transparent;
+  color: #171103;
+}
+
+/* ── Мелочи 2026: зерно, выделение, скроллбар, фокус ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection { background: rgba(201, 162, 39, 0.4); color: #fff; }
+html { scrollbar-color: var(--gold-deep) var(--night); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }

@@ -11,10 +11,10 @@
   --night-3: #191330;
   --night-glass: rgba(25, 19, 48, 0.55);
 
-  /* Пергамент: тёплая состаренная бумага */
-  --parchment: #ece2c8;
-  --parchment-2: #f5edda;
-  --parchment-3: #e2d5b4;
+  /* Сцена: глубокая тёплая ночь (бывший «пергамент») */
+  --parchment: #141118;
+  --parchment-2: #1a1621;
+  --parchment-3: #100d15;
 
   /* Золото */
   --gold: #c9a227;
@@ -33,15 +33,15 @@
   --on-dark: #ede3cb;
   --on-dark-soft: #b3a487;
   --on-dark-mute: #7d7057;
-  --text-ink: #2b2213;
-  --text-soft: #6d5c3e;
-  --text-mute: #97866a;
+  --text-ink: #ece4d2;
+  --text-soft: #b0a488;
+  --text-mute: #837763;
 
   /* Линии: золотые на тёмном, чернильные на пергаменте */
   --line-dark: rgba(201, 162, 39, 0.16);
   --line-dark-strong: rgba(201, 162, 39, 0.38);
-  --line: rgba(43, 34, 19, 0.16);
-  --line-strong: rgba(43, 34, 19, 0.32);
+  --line: rgba(236, 228, 210, 0.1);
+  --line-strong: rgba(236, 228, 210, 0.24);
 
   /* Шрифты */
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
@@ -49,9 +49,9 @@
   --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
 
   /* Шкала */
-  --fs-hero: clamp(2.9rem, 7.2vw, 6.4rem);
+  --fs-hero: clamp(3.15rem, 8.4vw, 7.3rem);
   --fs-h1: clamp(2.3rem, 5vw, 4.1rem);
-  --fs-h2: clamp(1.95rem, 3.7vw, 3.1rem);
+  --fs-h2: clamp(2.15rem, 4.2vw, 3.55rem);
   --fs-h3: clamp(1.32rem, 2vw, 1.7rem);
   --fs-h4: clamp(1.05rem, 1.4vw, 1.22rem);
   --fs-lead: clamp(1.08rem, 1.5vw, 1.32rem);
@@ -357,7 +357,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   padding: 8px 14px;
   border-radius: var(--r-pill);
   border: 1px solid var(--line);
-  background: rgba(43, 34, 19, 0.05);
+  background: rgba(236, 228, 210, 0.05);
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   font-weight: 500;
@@ -385,7 +385,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   display: inline-flex;
   padding: 6px 12px;
   border-radius: var(--r-pill);
-  background: rgba(43, 34, 19, 0.07);
+  background: rgba(236, 228, 210, 0.07);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.08em;
@@ -521,7 +521,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 .range::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 3px;
-  background: linear-gradient(to right, var(--gold-deep) var(--fill, 50%), rgba(43, 34, 19, 0.14) var(--fill, 50%));
+  background: linear-gradient(to right, var(--gold-deep) var(--fill, 50%), rgba(236, 228, 210, 0.14) var(--fill, 50%));
 }
 .range::-webkit-slider-thumb {
   appearance: none;
@@ -535,7 +535,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   transition: transform 0.2s ease;
 }
 .range::-webkit-slider-thumb:hover { transform: scale(1.12); }
-.range::-moz-range-track { height: 5px; border-radius: 3px; background: rgba(43, 34, 19, 0.14); }
+.range::-moz-range-track { height: 5px; border-radius: 3px; background: rgba(236, 228, 210, 0.14); }
 .range::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--gold-deep); }
 .range::-moz-range-thumb {
   width: 22px; height: 22px; border-radius: 50%;
@@ -907,7 +907,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  background: rgba(43, 34, 19, 0.06);
+  background: rgba(236, 228, 210, 0.06);
   border-radius: var(--r-pill);
   padding: 5px;
   margin-bottom: 18px;
@@ -1352,7 +1352,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   bottom: -10px;
   height: 22px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(20, 12, 6, 0.32), transparent);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
   filter: blur(6px);
   transform: scaleX(0.5) scaleY(0.3);
   opacity: 0;
@@ -1577,7 +1577,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   color: var(--text-soft);
   transition: all 0.3s var(--ease);
 }
-.oracle-tab:hover { border-color: var(--gold-deep); color: var(--gold-deep); transform: translateY(-2px); }
+.oracle-tab:hover { border-color: var(--line-dark-strong); color: var(--gold-bright); transform: translateY(-2px); }
 .oracle-tab.is-active {
   background: var(--night);
   border-color: var(--night);
