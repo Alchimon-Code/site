@@ -1,0 +1,10 @@
+{
+  "name": "АКЭЛ",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "updateContentCommand": "cd akel && npm ci && npm run build",
+  "postAttachCommand": { "site": "cd akel && npm run start -- -p 3100" },
+  "forwardPorts": [3100],
+  "portsAttributes": {
+    "3100": { "label": "Сайт АКЭЛ", "onAutoForward": "openPreview" }
+  }
+}
