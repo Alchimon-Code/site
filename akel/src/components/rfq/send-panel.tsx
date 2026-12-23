@@ -41,16 +41,16 @@ export function SendPanel({ draft }: { draft: RfqDraft }) {
     try { saveBlob(await make(), `${fileName(draft)}.${ext}`); } catch (e) { setProblem(`Файл не создан. ${errorText(e)}`); }
   };
   return (
-    <section aria-labelledby="send" className="print:hidden">
+    <section aria-labelledby="send" className="surface p-5 sm:p-6 lg:sticky lg:top-24 print:hidden">
       <h2 id="send">Файлы и отправка</h2>
-      {issues.length > 0 && <div className="note mt-2"><p className="font-medium">Перед отправкой:</p><ul className="ml-4 list-disc">{issues.map((i) => <li key={i}>{i}</li>)}</ul></div>}
-      <p className="mt-2 max-w-[85ch]">Сайт заявку не отправляет. Скачайте XLSX, затем откройте письмо: адрес и реквизиты в нём уже заполнены, файл приложите сами.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      {issues.length > 0 && <div className="note mt-4"><p className="font-medium">Перед отправкой:</p><ul className="ml-4 list-disc">{issues.map((i) => <li key={i}>{i}</li>)}</ul></div>}
+      <p className="mt-4 text-sm text-muted">Сайт заявку не отправляет. Скачайте XLSX, затем откройте письмо: адрес и реквизиты в нём уже заполнены, файл приложите сами.</p>
+      <div className="mt-5 flex flex-wrap gap-2">
         <button type="button" className="btn btn-main" onClick={() => void run(() => xlsx(draft), "xlsx")}>Скачать XLSX</button>
-        {issues.length === 0 ? <a className="btn" href={mailHref(draft)}>Открыть письмо</a> : <button type="button" className="btn" disabled>Открыть письмо</button>}
-        <button type="button" className="btn" onClick={() => void run(() => new Blob([toCsv(specRows(draft))], { type: "text/csv;charset=utf-8" }), "csv")}>CSV</button>
-        <PrintButton />
-        {docs.length > 0 && <a className="btn" href={`/docs?${docs.map((d) => `sel=${d}`).join("&")}`}>Каталоги к заявке: {docs.length}</a>}
+        {issues.length === 0 ? <a className="btn bg-white" href={mailHref(draft)}>Открыть письмо</a> : <button type="button" className="btn bg-white" disabled>Открыть письмо</button>}
+        <button type="button" className="btn bg-white" onClick={() => void run(() => new Blob([toCsv(specRows(draft))], { type: "text/csv;charset=utf-8" }), "csv")}>CSV</button>
+        <PrintButton className="btn bg-white" />
+        {docs.length > 0 && <a className="btn bg-white" href={`/docs?${docs.map((d) => `sel=${d}`).join("&")}`}>Каталоги к заявке: {docs.length}</a>}
       </div>
       {problem && <p role="alert" className="mt-2 text-red">{problem}</p>}
     </section>

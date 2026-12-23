@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { QuickSearch } from "@/components/quick-search";
-import { SiteNav } from "@/components/site-nav";
+import { RfqButton, SiteNav } from "@/components/site-nav";
 import { COMPANY } from "@/content/company";
 import { RETRIEVED_AT } from "@/data/documents";
 import { dateText } from "@/lib/format";
@@ -12,34 +12,35 @@ export const metadata: Metadata = {
   title: { default: "АКЭЛ: серии, документы, заявка", template: "%s — АКЭЛ" },
   description: "Выключатели, шкафы НКУ, сухие трансформаторы и измерительные приборы АКЭЛ: параметры с указанием источника, редакции каталогов, спецификация и заявка.",
 };
-export const viewport: Viewport = { themeColor: "#cbd0cc" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
       <body className="flex min-h-dvh flex-col">
-        <a href="#main" className="absolute -top-20 left-2 z-50 bg-white px-3 py-2 focus:top-2">К содержанию</a>
-        <header className="border-b border-line-strong bg-ral-7035 print:hidden">
-          <div className="mx-auto flex max-w-[1560px] flex-wrap items-center gap-x-6 gap-y-1 px-4 pt-2 lg:flex-nowrap lg:pt-1">
-            <Link href="/" className="font-cond text-2xl font-semibold tracking-wide" aria-label="АКЭЛ, на главную">АКЭЛ</Link>
-            <a href={COMPANY.phones[0].href} className="ml-auto font-mono whitespace-nowrap lg:order-3 lg:ml-0">{COMPANY.phones[0].text}</a>
-            <div className="w-full lg:order-2 lg:ml-auto lg:w-auto lg:flex-1 lg:justify-items-end lg:grid"><QuickSearch /></div>
-            <div className="min-w-0 max-w-full lg:order-1"><SiteNav /></div>
+        <a href="#main" className="absolute -top-20 left-2 z-50 rounded-md bg-ink px-4 py-2 text-white focus:top-2">К содержанию</a>
+        <header className="sticky top-0 z-50 border-b border-line bg-white print:hidden">
+          <div className="shell relative flex h-16 items-center gap-3 lg:gap-6">
+            <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight" aria-label="АКЭЛ, на главную"><span aria-hidden className="size-3 bg-accent" />АКЭЛ</Link>
+            <div className="order-last lg:order-none"><SiteNav phone={COMPANY.phones[0]} search={<QuickSearch />} /></div>
+            <div className="hidden min-w-0 flex-1 justify-end md:flex"><QuickSearch /></div>
+            <a href={COMPANY.phones[0].href} className="hidden font-mono text-sm whitespace-nowrap hover:text-accent xl:block">{COMPANY.phones[0].text}</a>
+            <div className="ml-auto md:ml-0"><RfqButton /></div>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1560px] flex-1 px-4 py-5 outline-none">{children}</main>
-        <footer className="mt-8 bg-ral-7012 text-white print:hidden">
-          <div className="mx-auto grid max-w-[1560px] gap-x-10 gap-y-4 px-4 py-5 text-xs md:grid-cols-[1.4fr_1fr_1.2fr]">
+        <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
+        <footer className="mt-20 border-t border-line print:hidden">
+          <div className="shell grid gap-x-12 gap-y-8 py-10 text-sm md:grid-cols-[1.3fr_1fr_1.2fr]">
             <address className="not-italic">
-              {COMPANY.address}<br />
-              {COMPANY.phones.map((p) => <a key={p.href} href={p.href} className="mr-4 font-mono underline underline-offset-2">{p.text}</a>)}
-              <br />{COMPANY.hours}
+              {COMPANY.phones.map((p) => <a key={p.href} href={p.href} className="mr-5 inline-block py-0.5 font-mono text-lg font-medium hover:text-accent">{p.text}</a>)}
+              <span className="mt-2 block text-muted">{COMPANY.hours}</span>
+              <span className="mt-1 block max-w-[46ch] text-muted">{COMPANY.address}</span>
             </address>
-            <ul>
-              {COMPANY.emails.map((e) => <li key={e.address}>{e.topic}: <a href={`mailto:${e.address}`} className="font-mono underline underline-offset-2">{e.address}</a></li>)}
+            <ul className="grid content-start gap-1">
+              {COMPANY.emails.map((e) => <li key={e.address} className="flex flex-wrap justify-between gap-x-4"><span className="text-muted">{e.topic}</span><a href={`mailto:${e.address}`} className="link-tap font-medium transition-colors hover:text-accent">{e.address}</a></li>)}
             </ul>
-            <p>
-              Параметры перенесены из каталогов и страниц <a href={COMPANY.site} className="underline underline-offset-2">ak-el.ru</a>, ссылки сверены {dateText(RETRIEVED_AT)}.
+            <p className="text-muted">
+              Параметры и фотографии взяты из каталогов и со страниц <a href={COMPANY.site} className="link whitespace-nowrap">ak-el.ru</a>, ссылки сверены {dateText(RETRIEVED_AT)}.
               Паспорта изделий в базу не загружены: перед заказом сверяйте данные с паспортом.
             </p>
           </div>

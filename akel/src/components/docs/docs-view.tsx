@@ -34,11 +34,11 @@ export function DocsView({ documents, preselected, familyNames, contact, today }
 
   return (
     <>
-      <div className="grid-scroll mt-4" tabIndex={0} role="region" aria-label="Реестр документов">
+      <div className="grid-scroll grid-flow mt-6" tabIndex={0} role="region" aria-label="Реестр документов">
         <table className="grid-table min-w-[62rem]">
           <thead>
             <tr>
-              <th scope="col" className="pin pl-9!">Документ</th><th scope="col">Серии</th><th scope="col">Редакция</th><th scope="col">Действует до</th>
+              <th scope="col" className="pin">Документ</th><th scope="col">Серии</th><th scope="col">Редакция</th><th scope="col" className="whitespace-nowrap">Действует до</th>
               <th scope="col">Формат</th><th scope="col">Стандарты</th><th scope="col">Файл</th>
             </tr>
           </thead>
@@ -48,7 +48,7 @@ export function DocsView({ documents, preselected, familyNames, contact, today }
               <tbody key={type} onKeyDown={moveByRow}>
                 <tr className="group-row"><th colSpan={7} scope="rowgroup">{DOC_TYPE_LABEL[type]}</th></tr>
                 {list.length === 0 && (
-                  <tr><td colSpan={7}>На сайте производителя файлов не найдено. Запросите их: <a className="link font-mono" href={`mailto:${contact}?subject=${encodeURIComponent(DOC_TYPE_LABEL[type])}`}>{contact}</a>.</td></tr>
+                  <tr><td colSpan={7}>На сайте производителя файлов не найдено. Запросите их: <a className="link" href={`mailto:${contact}?subject=${encodeURIComponent(DOC_TYPE_LABEL[type])}`}>{contact}</a>.</td></tr>
                 )}
                 {list.flatMap((d) => d.revisions.map((r, i) => (
                   <Row key={revisionKey(d, r)} d={d} r={r} current={i === 0} names={familyNames} today={today}
@@ -60,12 +60,12 @@ export function DocsView({ documents, preselected, familyNames, contact, today }
         </table>
       </div>
       {selected.size > 0 && (
-        <div role="region" aria-label="Скачать выбранное" className="sticky bottom-0 z-40 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t-2 border-blue bg-white px-4 py-2 print:hidden">
-          <span className="mr-2">Выбрано файлов: <span className="font-mono">{selected.size}</span></span>
+        <div role="region" aria-label="Скачать выбранное" className="action-bar">
+          <span className="mr-2">Выбрано файлов: <span className="font-semibold">{selected.size}</span></span>
           <button type="button" className="btn btn-main" disabled={job.kind === "busy" || selected.size > ARCHIVE_MAX_DOCS} onClick={download}>{job.kind === "busy" ? "Собираем архив…" : "Скачать ZIP"}</button>
           <a className="btn" href={`/api/docs/archive?${query}&format=manifest`} download>Только манифест</a>
           <button type="button" className="btn-text" onClick={() => { setSelected(new Set()); setJob({ kind: "idle" }); }}>Снять выбор</button>
-          <span role="status" className={`text-xs ${job.kind === "error" ? "text-red" : ""}`}>
+          <span role="status" className={`text-sm ${job.kind === "error" ? "font-medium text-[#ffb4b9]" : ""}`}>
             {selected.size > ARCHIVE_MAX_DOCS ? `В один архив входит не больше ${ARCHIVE_MAX_DOCS} файлов.` : job.kind === "done" || job.kind === "error" ? job.text : job.kind === "busy" ? "Файлы скачиваются с сайта производителя, это может занять несколько минут." : ""}
           </span>
         </div>
@@ -80,12 +80,12 @@ function Row({ d, r, current, names, today, checked, onToggle }: {
   const expired = r.valid_until !== null && r.valid_until < today;
   const several = d.revisions.length > 1;
   return (
-    <tr className={checked ? "[&>*]:bg-blue-soft!" : ""}>
+    <tr className={checked ? "[&>*]:bg-select!" : "hover:[&>*]:bg-panel"}>
       <th scope="row" className="pin max-w-60 font-normal sm:max-w-96">
         <span className="flex gap-3">
           <input type="checkbox" className="check mt-px print:hidden" checked={checked} onChange={onToggle} aria-label={`Выбрать: ${d.title}${r.rev ? `, редакция ${r.rev}` : ""}`} />
           <span className={current ? "" : "text-muted"}>
-            {current ? <Link href={`/docs/${d.id}`} prefetch={false} className="font-medium text-blue hover:underline">{d.title}</Link> : <span className="pl-4">прежняя редакция</span>}
+            {current ? <Link href={`/docs/${d.id}`} prefetch={false} className="font-medium transition-colors hover:text-accent">{d.title}</Link> : <span className="pl-4">прежняя редакция</span>}
             {r.note && <span className="block text-2xs text-muted">{r.note}</span>}
           </span>
         </span>
@@ -101,7 +101,7 @@ function Row({ d, r, current, names, today, checked, onToggle }: {
       </td>
       <td className="font-mono">{r.file_format}</td>
       <td className="max-w-56">{current && (d.standard_ref.length ? d.standard_ref.join(", ") : <span className="text-muted">не указаны</span>)}</td>
-      <td className="max-w-64"><a href={r.url} className="link break-all">{r.file_name}</a></td>
+      <td className="max-w-64"><a href={r.url} className="link-quiet break-all">{r.file_name}</a></td>
     </tr>
   );
 }

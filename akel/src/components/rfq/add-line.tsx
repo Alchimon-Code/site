@@ -35,7 +35,7 @@ export function AddLine({ initialCode }: { initialCode: string }) {
   };
 
   return (
-    <form onSubmit={add} className="grid grid-cols-2 items-end gap-2 lg:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,1.8fr)_6rem_8rem_12rem_auto]">
+    <form onSubmit={add} className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,1.8fr)_6rem_8rem_12rem_auto]">
       <div className="col-span-2 lg:col-span-1"><label className="label" htmlFor="a-code">Код</label><input ref={code} id="a-code" className="field font-mono" maxLength={200} {...bind("requested")} /></div>
       <div className="col-span-2 lg:col-span-1"><label className="label" htmlFor="a-name">Наименование</label><input id="a-name" className="field" maxLength={500} {...bind("name")} /></div>
       <div><label className="label" htmlFor="a-qty">Количество</label><input id="a-qty" className="field font-mono" inputMode="decimal" {...bind("qty")} /></div>
@@ -44,7 +44,7 @@ export function AddLine({ initialCode }: { initialCode: string }) {
         <select id="a-group" className="field" value={v.group} onChange={(e) => setV({ ...v, group: e.target.value as SpecGroup })}>{GROUPS.map((g) => <option key={g} value={g}>{GROUP_LABEL[g]}</option>)}</select>
       </div>
       <button className="btn btn-main" disabled={busy}>Добавить</button>
-      <p role="status" className={`col-span-full min-h-5 text-xs ${message.error ? "text-red" : "text-muted"}`}>{message.text}</p>
+      <p role="status" className={`col-span-full empty:hidden text-sm ${message.error ? "text-red" : "text-muted"}`}>{message.text}</p>
     </form>
   );
 }

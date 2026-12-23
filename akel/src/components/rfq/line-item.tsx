@@ -8,6 +8,7 @@ import { errorText, matchCodes } from "@/lib/api-client";
 import { num, revText } from "@/lib/format";
 import { GROUPS, rematchPatch, revisionWarning } from "@/lib/rfq-draft";
 import { parseQty, parseRev } from "@/lib/rfq-import";
+import { Icon } from "../ui/icon";
 import { CoverageMark } from "../ui/status";
 import { CommitField } from "./commit-field";
 
@@ -45,16 +46,16 @@ export function LineItem({ pos, line, onChange, onRemove }: Props) {
   const status = line.match?.verified_status;
 
   return (
-    <li className="border-b border-line px-2 py-3 lg:py-1.5">
+    <li className="border-b border-line py-4 lg:py-3">
       <div className={`grid grid-cols-2 gap-2 lg:items-start ${LINE_GRID}`}>
         <span className="col-span-2 font-mono font-medium lg:col-span-1 lg:pt-2">{pos}</span>
         <div className="col-span-2 lg:col-span-1"><CommitField compact label="Код по проекту" value={line.requested} maxLength={200} className="font-mono" onCommit={(v) => { void rematch(v.trim()); }} /></div>
         <div className="col-span-2 lg:col-span-1"><CommitField compact label="Наименование" value={line.name} maxLength={500} onCommit={(v) => onChange({ name: v.trim() })} /></div>
-        <div className="col-span-2 min-w-0 text-xs lg:col-span-1 lg:pt-2">
+        <div className="col-span-2 min-w-0 text-sm lg:col-span-1 lg:pt-2">
           <span className="label lg:hidden">Подобрано</span>
           {state.busy ? <span className="text-muted">Поиск…</span> : line.match ? (
             <>
-              <Link href={`/catalog/${line.match.id}`} prefetch={false} className="font-mono font-medium text-blue hover:underline">{line.match.sku}</Link>
+              <Link href={`/catalog/${line.match.id}`} prefetch={false} className="code">{line.match.sku}</Link>
               {line.match.sku_kind !== "article" && <span className="block text-2xs text-muted">{SKU_KIND_LABEL[line.match.sku_kind]}</span>}
             </>
           ) : <span className="text-muted">в базе нет</span>}
@@ -68,19 +69,19 @@ export function LineItem({ pos, line, onChange, onRemove }: Props) {
             {Object.entries(COVERAGE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
-        <button type="button" className="btn col-span-2 lg:col-span-1 lg:px-0" onClick={onRemove} aria-label={`Удалить позицию ${pos}`}><span aria-hidden className="hidden text-lg leading-none lg:inline">×</span><span className="lg:hidden">Удалить</span></button>
+        <button type="button" className="btn col-span-2 lg:col-span-1 lg:bg-transparent lg:px-0" onClick={onRemove} aria-label={`Удалить позицию ${pos}`}><Icon name="close" className="hidden size-4.5 lg:block" /><span className="lg:hidden">Удалить</span></button>
       </div>
 
-      <div className="mt-1.5 grid gap-1.5 text-xs lg:ml-[3rem]">
-        {line.coverage !== "matched" && <CoverageMark status={line.coverage} />}
+      <div className="mt-2 grid gap-2 text-sm lg:ml-[3rem]">
+        {line.coverage !== "matched" && <div><CoverageMark status={line.coverage} /></div>}
         {line.tail && <p>Исполнение «<span className="font-mono">{line.tail}</span>» не проверено: в базе есть только параметры {line.match?.sku_kind === "order_block" ? "коммутационного блока" : "типа"} {line.match?.sku}.</p>}
         {(status === "conflict" || status === "needs_passport") && <p>{VERIFIED_LABEL[status]}. <Link href={`/catalog/${line.match?.id}`} prefetch={false} className="link">Посмотреть параметры</Link></p>}
-        {warning && <p className="note py-1">{warning} {line.match?.datasheet_id && <Link className="link" href={`/docs/${line.match.datasheet_id}`} prefetch={false}>Редакции каталога</Link>}</p>}
-        {state.problem && <p className="note-error py-1" role="alert">Подбор не выполнен. {state.problem} <button type="button" className="link" onClick={() => void rematch(line.requested)}>Повторить</button></p>}
+        {warning && <p className="note py-2">{warning} {line.match?.datasheet_id && <Link className="link" href={`/docs/${line.match.datasheet_id}`} prefetch={false}>Редакции каталога</Link>}</p>}
+        {state.problem && <p className="note-error py-2" role="alert">Подбор не выполнен. {state.problem} <button type="button" className="link" onClick={() => void rematch(line.requested)}>Повторить</button></p>}
         {state.similar.length > 0 && <p>Похожие коды, не аналоги: {state.similar.map((s, i) => <span key={s.id}>{i > 0 && ", "}<Link href={`/catalog/${s.id}`} prefetch={false} className="link font-mono" title={s.name}>{s.sku}</Link></span>)}.</p>}
         {line.coverage === "needs_deviation" && <CommitField multiline label="Отклонения от проекта" value={line.deviation} maxLength={2000} onCommit={(v) => onChange({ deviation: v.trim() })} />}
         <details className="group" open={line.note !== "" || undefined}>
-          <summary className="w-fit text-muted hover:text-ink">Раздел и примечание</summary>
+          <summary className="w-fit text-xs text-muted transition-colors hover:text-ink">Раздел и примечание</summary>
           <div className="mt-1 grid gap-2 sm:grid-cols-[14rem_minmax(0,1fr)]">
             <div>
               <label htmlFor={`${id}-g`} className="label">Раздел</label>

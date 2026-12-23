@@ -25,14 +25,14 @@ export function SelectionBar({ rows, onClear }: { rows: RowView[]; onClear: () =
   };
 
   return (
-    <div role="region" aria-label="Действия с выбранными" className="sticky bottom-0 z-40 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t-2 border-blue bg-white px-4 py-2 print:hidden">
-      <span className="mr-2">Выбрано: <span className="font-mono">{rows.length}</span></span>
+    <div role="region" aria-label="Действия с выбранными" className="action-bar">
+      <span className="mr-2">Выбрано: <span className="font-semibold">{rows.length}</span></span>
       <button type="button" className="btn btn-main" disabled={busy} onClick={add}>В заявку</button>
       {canCompare ? <Link className="btn" href={`/compare?${rows.map((r) => `id=${r.id}`).join("&")}`}>Сравнить</Link>
-        : <span className="text-xs text-muted">Для сравнения выберите от 2 до {COMPARE_MAX}</span>}
+        : <span className="text-xs text-white/75">Для сравнения выберите от 2 до {COMPARE_MAX}</span>}
       {docs.length > 0 && <Link className="btn" href={`/docs?${docs.map((d) => `sel=${d}`).join("&")}`}>Каталоги: {docs.length}</Link>}
       <button type="button" className="btn-text" onClick={onClear}>Снять выбор</button>
-      <span role="status" className={message?.error ? "text-red" : ""}>{message?.text} {message && !message.error && <Link className="link" href="/rfq">Открыть заявку</Link>}</span>
+      <span role="status" className={message?.error ? "font-medium text-[#ffb4b9]" : ""}>{message?.text} {message && !message.error && <Link className="link" href="/rfq">Открыть заявку</Link>}</span>
     </div>
   );
 }

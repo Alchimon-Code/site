@@ -37,13 +37,13 @@ export function CompareAdd({ ids, onlyDiff }: { ids: string[]; onlyDiff: boolean
   };
 
   return (
-    <form onSubmit={add} className="mt-3 flex flex-wrap items-end gap-2 print:hidden">
+    <form onSubmit={add} className="mt-6 flex flex-wrap items-end gap-2 print:hidden">
       <div className="w-full sm:w-80">
         <label htmlFor="cmp" className="label">Код позиции</label>
         <input id="cmp" className="field font-mono" value={code} disabled={full} onChange={(e) => setCode(e.target.value)} aria-describedby="cmp-msg" placeholder={ids.length ? "" : "300053"} />
       </div>
-      <button className="btn" disabled={full || busy}>Добавить</button>
-      <p id="cmp-msg" role="status" className="basis-full text-xs">{full ? `В таблице уже ${COMPARE_MAX} позиций. Уберите одну, чтобы добавить другую.` : problem}</p>
+      <button className="btn btn-ink" disabled={full || busy}>Добавить</button>
+      <p id="cmp-msg" role="status" className="basis-full text-sm">{full ? `В таблице уже ${COMPARE_MAX} позиций. Уберите одну, чтобы добавить другую.` : problem}</p>
     </form>
   );
 }

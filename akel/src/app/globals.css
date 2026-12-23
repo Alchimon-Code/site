@@ -1,106 +1,152 @@
-@import "@fontsource/fira-sans/latin-400.css";
-@import "@fontsource/fira-sans/cyrillic-400.css";
-@import "@fontsource/fira-sans/latin-500.css";
-@import "@fontsource/fira-sans/cyrillic-500.css";
-@import "@fontsource/fira-sans-condensed/latin-500.css";
-@import "@fontsource/fira-sans-condensed/cyrillic-500.css";
-@import "@fontsource/fira-sans-condensed/latin-600.css";
-@import "@fontsource/fira-sans-condensed/cyrillic-600.css";
-@import "@fontsource/fira-mono/latin-400.css";
-@import "@fontsource/fira-mono/cyrillic-400.css";
-@import "@fontsource/fira-mono/latin-500.css";
-@import "@fontsource/fira-mono/cyrillic-500.css";
 @import "tailwindcss";
+@import "@fontsource-variable/golos-text";
+@import "@fontsource-variable/jetbrains-mono";
 
-/*
- * Цвета названы по RAL. 7035 — корпуса TwinSet и KUB, 7012 — цоколь KUB, 5005/1003/3001/6032 —
- * сигнальные: действие, внимание, расхождение, подтверждено.
- */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ink: #1b2122;
-  --color-muted: #525a59;
-  --color-ral-7035: #cbd0cc;
-  --color-panel: #eef0ee;
-  --color-ral-7012: #575d5e;
-  --color-line: #c3c9c5;
-  --color-line-strong: #7c8583;
-  --color-blue: #005387;
-  --color-blue-soft: #e3edf4;
-  --color-yellow: #f9a800;
-  --color-yellow-soft: #fff3d6;
-  --color-red: #9b2423;
-  --color-red-soft: #fbecea;
-  --color-green: #1c6b44;
+  --color-ink: #15181b;
+  --color-graphite: #1e2328;
+  --color-muted: #59626a;
+  --color-panel: #f3f5f6;
+  --color-plate: #e8ebee;
+  --color-line: #e3e7ea;
+  --color-line-strong: #c6cdd2;
+  --color-control: #858e96;
+  /* Красный с логотипа АКЭЛ: только главное действие и ошибки ввода. */
+  --color-accent: #d11f2d;
+  --color-accent-dark: #a91622;
+  --color-red: #b3141f;
+  --color-red-soft: #fdeced;
+  --color-amber: #8a4b00;
+  --color-amber-soft: #fff2dc;
+  --color-green: #0f6b45;
+  --color-green-soft: #e3f4ec;
+  --color-select: #e9f0fd;
 
-  --font-sans: "Fira Sans", "Segoe UI", Arial, sans-serif;
-  --font-cond: "Fira Sans Condensed", "Arial Narrow", Arial, sans-serif;
-  --font-mono: "Fira Mono", Consolas, "Courier New", monospace;
+  --font-sans: "Golos Text Variable", "Segoe UI", Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", Consolas, "Courier New", monospace;
 
   --radius-*: initial;
-  --radius-sm: 2px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 
   --text-2xs: 0.75rem;
-  --text-2xs--line-height: 1rem;
+  --text-2xs--line-height: 1.05rem;
   --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.125rem;
+  --text-xs--line-height: 1.2rem;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.25rem;
+  --text-sm--line-height: 1.35rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.45rem;
+
+  --shadow-pop: 0 12px 32px -8px rgb(21 24 27 / 0.22), 0 2px 6px rgb(21 24 27 / 0.08);
 }
 
 @layer base {
-  html { color-scheme: light; scroll-padding-top: 1rem; }
-  body { @apply bg-white font-sans text-sm text-ink; font-variant-numeric: tabular-nums; }
-  h1 { @apply font-cond text-2xl font-semibold; text-wrap: balance; }
-  h2 { @apply font-cond text-lg font-semibold; }
-  h3 { @apply font-cond text-base font-semibold; }
-  :focus-visible { outline: 2px solid var(--color-blue); outline-offset: 1px; }
+  html { color-scheme: light; scroll-padding-top: 5rem; }
+  body { @apply bg-white font-sans text-base text-ink antialiased; font-variant-numeric: tabular-nums; }
+  .font-mono { font-feature-settings: "liga" 0, "calt" 0; letter-spacing: -0.02em; }
+  h1 { @apply text-3xl font-semibold tracking-tight sm:text-4xl; text-wrap: balance; }
+  h2 { @apply text-xl font-semibold tracking-tight; text-wrap: balance; }
+  h3 { @apply text-base font-semibold; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
   button, summary, select, label:has(input) { cursor: pointer; }
   :disabled { cursor: not-allowed; }
-  ::selection { background: var(--color-ral-7035); }
+  ::selection { background: var(--color-ink); color: var(--color-white); }
 }
 
 @layer components {
-  .link { @apply text-blue underline decoration-blue/40 underline-offset-2 hover:decoration-blue; }
-  textarea.field { field-sizing: content; min-height: 3.5rem; max-height: 20rem; }
+  .shell { @apply mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-10; }
+
+  .link { @apply font-medium underline decoration-accent/45 decoration-1 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent; }
   /* Ссылка на отдельной строке: зона нажатия не меньше 24 px (WCAG 2.5.8). */
   .link-tap { @apply inline-flex min-h-6 items-center; }
-  .btn {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-line-strong bg-white px-3 py-1 font-medium whitespace-nowrap text-ink
-      hover:bg-panel active:bg-ral-7035 disabled:border-line disabled:bg-panel disabled:text-muted;
-  }
-  .btn-main { @apply border-blue bg-blue text-white hover:bg-[#00436d] active:bg-[#003556]; }
-  .btn-text { @apply min-h-9 px-1 text-blue underline decoration-blue/40 underline-offset-2 hover:decoration-blue; }
-  .field {
-    @apply min-h-9 w-full min-w-0 rounded-sm border border-line-strong bg-white px-2 py-1 text-ink placeholder:text-muted disabled:bg-panel;
-  }
-  .label { @apply mb-0.5 block text-xs text-muted; }
-  .check { @apply size-4 shrink-0 accent-blue; }
+  .link-quiet { @apply text-muted transition-colors hover:text-accent hover:underline; }
+  .code { @apply font-mono font-semibold whitespace-nowrap transition-colors hover:text-accent; }
 
-  /* Прокрутка внутри блока: иначе липкая шапка не работает вместе с горизонтальной прокруткой. */
-  .grid-scroll { @apply relative max-h-[78dvh] overflow-auto border border-line-strong; }
-  .grid-table { @apply w-full border-separate border-spacing-0 text-xs; }
-  .grid-table th, .grid-table td { @apply border-b border-line px-2 py-1 text-left align-top; }
-  .grid-table thead th { @apply sticky top-0 z-20 border-b-line-strong bg-ral-7035 py-1.5 align-bottom font-cond text-xs font-semibold; }
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-panel px-4 py-1.5 text-sm font-medium whitespace-nowrap text-ink transition-colors
+      hover:bg-plate active:bg-line-strong disabled:bg-plate disabled:text-muted;
+  }
+  .btn-main { @apply bg-accent text-white hover:bg-accent-dark active:bg-accent-dark; }
+  .btn-ink { @apply bg-ink text-white hover:bg-graphite active:bg-graphite; }
+  .btn-text { @apply min-h-10 px-1 text-sm font-medium text-muted transition-colors hover:text-ink; }
+
+  .field {
+    @apply min-h-10 w-full min-w-0 rounded-md border border-control bg-white px-3 py-1.5 text-sm text-ink transition-colors placeholder:text-muted hover:border-ink
+      focus-visible:border-ink focus-visible:outline-1 focus-visible:outline-offset-0 disabled:border-line disabled:bg-panel aria-invalid:border-red;
+  }
+  select.field {
+    appearance: none; padding-right: 2.1rem; text-overflow: ellipsis;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2359626a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.65rem center / 1rem var(--color-white);
+  }
+  textarea.field { field-sizing: content; min-height: 4rem; max-height: 20rem; }
+  .label { @apply mb-1 block text-xs text-muted; }
+  .check {
+    @apply size-[1.125rem] shrink-0 appearance-none rounded-sm border border-control bg-white transition-colors hover:border-ink checked:border-ink checked:bg-ink;
+    background-position: center; background-repeat: no-repeat;
+  }
+  .check:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.4 2.3 2.3 4.7-5.2'/%3E%3C/svg%3E"); }
+
+  .grid-scroll { @apply relative max-h-[80dvh] overflow-auto rounded-lg border border-line; }
+  .grid-table { @apply w-full border-separate border-spacing-0 text-sm; }
+  .grid-table th, .grid-table td { @apply border-b border-line px-3 py-2.5 text-left align-top; }
+  .grid-table thead th { @apply sticky top-0 z-20 border-b-line-strong bg-white align-bottom text-xs font-medium text-muted; }
   .grid-table .pin { @apply sticky left-0 z-10; }
   .grid-table thead .pin { @apply z-30; }
   .grid-table tbody .pin { @apply bg-white; }
   .grid-table tbody:last-child tr:last-child > * { @apply border-b-0; }
-  .group-row > * { @apply bg-panel font-cond text-sm font-semibold; }
-  .note { @apply border-l-4 border-yellow bg-yellow-soft px-3 py-2; }
-  .note-error { @apply border-l-4 border-red bg-red-soft px-3 py-2; }
+  .group-row > * { @apply bg-white pt-7! text-base font-semibold; }
+
+  /* На широком экране таблица лежит прямо на странице, шапка прилипает под меню сайта. */
+  @variant xl {
+    .grid-flow { @apply max-h-none overflow-visible rounded-none border-0; }
+    .grid-flow .grid-table thead th { top: 4rem; }
+    .grid-flow .grid-table th:first-child, .grid-flow .grid-table td:first-child { @apply pl-0; }
+    .grid-flow .grid-table .pin { @apply static; }
+    .grid-flow .grid-table thead .pin { @apply sticky; }
+  }
+
+  /* Каталогу рядом с фильтрами нужно больше места. */
+  @media (width >= 87.5rem) {
+    .grid-flow-wide { @apply max-h-none overflow-visible rounded-none border-0; }
+    .grid-flow-wide .grid-table thead th { top: 4rem; }
+    .grid-flow-wide .grid-table th:first-child, .grid-flow-wide .grid-table td:first-child { @apply pl-0; }
+    .grid-flow-wide .grid-table .pin { @apply static; }
+    .grid-flow-wide .grid-table thead .pin { @apply sticky; }
+  }
+
+  .pill { @apply inline-flex sm:whitespace-nowrap items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium; }
+  .note { @apply rounded-md bg-amber-soft px-4 py-3 text-sm; }
+  .note .pill { @apply px-0; }
+  .note-error { @apply rounded-md bg-red-soft px-4 py-3 text-sm; }
+  .surface { @apply rounded-lg bg-panel; }
+
+  /* Панель действий с выбранным: тёмная, чтобы отделялась от таблицы под ней. */
+  .action-bar { @apply sticky bottom-4 z-40 mt-6 flex flex-wrap items-center gap-2 rounded-lg bg-graphite px-4 py-3 text-sm text-white shadow-pop print:hidden; }
+  .action-bar .btn:not(.btn-main) { @apply bg-white/12 text-white hover:bg-white/20; }
+  .action-bar .btn-text { @apply text-white/80 hover:text-white; }
+  .action-bar .link { @apply decoration-white/50 hover:text-white hover:decoration-white; }
+  .action-bar :focus-visible, .on-dark :focus-visible { outline-color: var(--color-white); }
 }
 
+.busy[aria-busy="true"] { opacity: 0.55; }
 @media (prefers-reduced-motion: no-preference) {
   .busy { transition: opacity 120ms 150ms; }
 }
-.busy[aria-busy="true"] { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
 
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   body { font-size: 9pt; }
-  .grid-scroll { max-height: none; overflow: visible; border-color: #000; }
+  .shell { max-width: none; padding: 0; }
+  .grid-scroll { max-height: none; overflow: visible; border: 0; }
+  .grid-table { font-size: 8pt; min-width: 0 !important; }
+  .grid-table th, .grid-table td { padding: 1.2mm 2mm; }
   .grid-table thead { display: table-header-group; }
   .grid-table thead th, .grid-table .pin { position: static; }
   .grid-table tr { break-inside: avoid; }

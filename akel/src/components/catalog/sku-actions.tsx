@@ -29,9 +29,9 @@ export function SkuActions({ id, sku, name }: { id: string; sku: string; name: s
     <form onSubmit={add} className="flex flex-wrap items-end gap-2">
       <div className="w-24">
         <label htmlFor="qty" className="label">Количество</label>
-        <input id="qty" className="field font-mono" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-invalid={message?.error || undefined} aria-describedby="qty-msg" />
+        <input id="qty" className="field" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} aria-invalid={message?.error || undefined} aria-describedby="qty-msg" />
       </div>
-      <button className="btn btn-main" disabled={busy}>В заявку</button>
+      <button className="btn btn-main px-6" disabled={busy}>В заявку</button>
       <Link className="btn" href={`/compare?id=${id}`}>Сравнить</Link>
       <p id="qty-msg" role="status" className={`w-full text-xs ${message?.error ? "text-red" : ""}`}>
         {message?.text} {message && !message.error && <Link href="/rfq" className="link">Открыть заявку</Link>}

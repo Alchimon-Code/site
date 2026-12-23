@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Icon } from "../ui/icon";
 import { FACET_KEYS, FACET_LABEL, toParams, type CatalogQuery, type FacetKey, type FacetOption } from "@/lib/catalog-params";
 
 type Texts = { q: string; inMin: string; inMax: string; icuMin: string };
@@ -34,23 +35,24 @@ export function FilterPanel({ query, facets, onApply }: Props) {
   return (
     <form action="/catalog" onSubmit={submit} aria-label="Фильтры" className="print:hidden">
       <button type="button" className="btn w-full lg:hidden" aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
+        <Icon name="filter" />
         {open ? "Скрыть фильтры" : `Фильтры${active ? `, задано: ${active}` : ""}`}
       </button>
-      <div id="filters" className={`${open ? "mt-3" : "hidden"} lg:relative lg:mt-0 lg:block lg:max-h-[78dvh] lg:overflow-y-auto lg:pr-2`}>
+      <div id="filters" className={`${open ? "mt-3" : "hidden"} relative lg:mt-0 lg:block`}>
         <label className="label" htmlFor="f-q">Код или наименование</label>
-        <input id="f-q" name="q" className="field font-mono" {...bind("q")} />
-        <fieldset className="mt-3">
+        <input id="f-q" name="q" className="field" {...bind("q")} />
+        <fieldset className="mt-4">
           <legend className="label">Номинальный ток, А</legend>
           <div className="flex items-center gap-1.5">
-            <input name="in_min" inputMode="decimal" aria-label="Ток от, А" placeholder="от" className="field font-mono" {...bind("inMin")} />
+            <input name="in_min" inputMode="decimal" aria-label="Ток от, А" placeholder="от" className="field" {...bind("inMin")} />
             <span aria-hidden>–</span>
-            <input name="in_max" inputMode="decimal" aria-label="Ток до, А" placeholder="до" className="field font-mono" {...bind("inMax")} />
+            <input name="in_max" inputMode="decimal" aria-label="Ток до, А" placeholder="до" className="field" {...bind("inMax")} />
           </div>
         </fieldset>
-        <label className="label mt-3" htmlFor="f-icu">Отключающая способность от, кА</label>
-        <input id="f-icu" name="icu_min" inputMode="decimal" className="field font-mono" {...bind("icuMin")} />
-        <p className="mt-1 text-2xs text-muted">Напряжение и стандарт испытаний у серий разные, они указаны в строке. При расхождении источников берётся меньшее значение.</p>
-        <div className="mt-2 flex gap-3">
+        <label className="label mt-4" htmlFor="f-icu">Отключающая способность от, кА</label>
+        <input id="f-icu" name="icu_min" inputMode="decimal" className="field" {...bind("icuMin")} />
+        <p className="mt-1.5 text-2xs text-muted">Напряжение и стандарт испытаний у серий разные, они указаны в строке. При расхождении источников берётся меньшее значение.</p>
+        <div className="mt-3 flex gap-3">
           <button type="submit" className="btn">Применить</button>
           {active > 0 && <button type="button" className="btn-text" onClick={reset}>Сбросить всё</button>}
         </div>
@@ -69,20 +71,20 @@ function Facet({ k, options, chosen, onToggle }: { k: FacetKey; options: FacetOp
   const list = all ? useful : useful.filter((o, i) => i < COLLAPSED || chosen.includes(o.value));
   if (!useful.length) return null;
   return (
-    <fieldset className="mt-4 border-t border-line pt-2">
-      <legend className="float-left mb-1 w-full font-cond text-sm font-semibold">{FACET_LABEL[k]}</legend>
+    <fieldset className="mt-5 border-t border-line pt-4">
+      <legend className="float-left mb-1.5 w-full text-sm font-semibold">{FACET_LABEL[k]}</legend>
       <ul className="clear-both">
         {list.map((o) => (
           <li key={o.value}>
-            <label className="flex min-h-7 items-start gap-2 py-1 text-xs hover:bg-panel">
+            <label className="flex min-h-8 items-start gap-2.5 py-1.5 text-sm transition-colors hover:text-accent">
               <input type="checkbox" name={k} value={o.value} className="check" checked={chosen.includes(o.value)} onChange={() => onToggle(k, o.value)} />
               <span className="flex-1">{o.label}</span>
-              <span className="font-mono text-muted"><span className="sr-only">позиций: </span>{o.count}</span>
+              <span className="text-xs text-muted"><span className="sr-only">позиций: </span>{o.count}</span>
             </label>
           </li>
         ))}
       </ul>
-      {useful.length > COLLAPSED && <button type="button" className="btn-text text-xs" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Свернуть" : `Ещё ${useful.length - COLLAPSED}`}</button>}
+      {useful.length > COLLAPSED && <button type="button" className="btn-text" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Свернуть" : `Ещё ${useful.length - COLLAPSED}`}</button>}
     </fieldset>
   );
 }

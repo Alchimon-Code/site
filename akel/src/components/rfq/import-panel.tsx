@@ -66,7 +66,7 @@ export function ImportPanel() {
             </div>
           ))}
         </fieldset>
-        <div className="grid-scroll max-h-60" tabIndex={0} role="region" aria-label="Первые строки импорта">
+        <div className="grid-scroll max-h-60 bg-white" tabIndex={0} role="region" aria-label="Первые строки импорта">
           <table className="grid-table min-w-[36rem]">
             <thead><tr><th scope="col">Код</th><th scope="col">Наименование</th><th scope="col">Кол.</th><th scope="col">Ед.</th><th scope="col">Раздел</th></tr></thead>
             <tbody>{result.lines.slice(0, PREVIEW).map((l, i) => <tr key={i}><td className="font-mono">{l.requested || <span className="font-sans text-muted">нет</span>}</td><td>{l.name}</td><td className="font-mono">{num(l.qty)}</td><td>{l.unit}</td><td>{GROUP_LABEL[l.group ?? "main"]}</td></tr>)}</tbody>
@@ -81,25 +81,25 @@ export function ImportPanel() {
             onClick={() => void guard(async () => { const n = await addToDraft(result.lines); setTable(null); setText(""); setMessage({ error: false, text: `Загружено позиций: ${n}.` }); })}>
             {busy ? "Подбор позиций…" : "Загрузить и подобрать"}
           </button>
-          <button type="button" className="btn" onClick={() => { setTable(null); setMessage({ error: false, text: "" }); }}>Отменить</button>
+          <button type="button" className="btn bg-white" onClick={() => { setTable(null); setMessage({ error: false, text: "" }); }}>Отменить</button>
           {message.error && <span role="alert" className="text-red">{message.text}</span>}
         </div>
       </div>
     );
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-2">
       <div>
         <label htmlFor="i-file" className="label">Файл CSV или XLSX, до 5 МБ, читается первый лист</label>
         <input id="i-file" type="file" accept=".csv,.txt,.tsv,.xlsx,.xls" disabled={busy}
-          className="field file:mr-3 file:border-0 file:bg-ral-7035 file:px-3 file:py-1"
+          className="field file:mr-3 file:rounded-sm file:border-0 file:bg-plate file:text-sm file:font-medium file:px-3 file:py-1"
           onChange={(e) => { const file = e.target.files?.[0]; if (file) void guard(async () => load(file.name, await readFile(file))); }} />
-        <p className="mt-1 text-xs text-muted">Распознаётся спецификация по форме 1 ГОСТ 21.110 и выгрузка этой заявки. Файл не покидает браузер, на сервер уходят только коды.</p>
+        <p className="mt-2 text-xs text-muted">Распознаётся спецификация по форме 1 ГОСТ 21.110 и выгрузка этой заявки. Файл не покидает браузер, на сервер уходят только коды.</p>
       </div>
       <div>
         <label htmlFor="i-text" className="label">Или вставьте строки: код и количество, скопированные из таблицы</label>
         <textarea id="i-text" className="field font-mono" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={"300053\t12\nВАВ-С16-70ВГ~ВВ M2KO1РТ2/EL 3P\t2"} />
-        <button type="button" className="btn mt-1" disabled={busy || !text.trim()} onClick={() => void guard(() => load("Вставленный список", parseCsv(text)))}>Разобрать список</button>
+        <button type="button" className="btn btn-ink mt-2" disabled={busy || !text.trim()} onClick={() => void guard(() => load("Вставленный список", parseCsv(text)))}>Разобрать список</button>
       </div>
       <p role={message.error ? "alert" : "status"} className={`md:col-span-2 ${message.error ? "text-red" : ""}`}>{message.text}</p>
     </div>

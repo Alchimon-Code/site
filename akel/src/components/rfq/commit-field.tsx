@@ -31,7 +31,7 @@ export function CommitField({ label, value, onCommit, compact, multiline, classN
       {multiline
         ? <textarea {...shared} rows={2} maxLength={rest.maxLength} onChange={(e) => setText(e.target.value)} />
         : <input {...rest} {...shared} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }} />}
-      {problem && <p id={`${id}-p`} className="text-2xs text-red">{problem}</p>}
+      {problem && <p id={`${id}-p`} className="mt-1 text-2xs text-red">{problem}</p>}
     </div>
   );
 }
